@@ -1,0 +1,34 @@
+title: Run Key Persistence to User-Writable Path
+id: 529f4115-a26e-404f-bf33-29a02da39700
+status: experimental
+description: A value under CurrentVersion\Run(Once) points to a binary or script in a user-writable location. Re-expression of rule 100221 from detection/T1547-persistence with false-positive filters.
+references:
+    - https://attack.mitre.org/techniques/T1547/001/
+author: YHC (zeldaim)
+date: 2026-11-23
+tags:
+    - attack.persistence
+    - attack.t1547.001
+logsource:
+    product: windows
+    category: registry_set
+detection:
+    selection_key:
+        TargetObject|re: '(?i)\\Software\\(WOW6432Node\\)?Microsoft\\Windows\\CurrentVersion\\Run(Once)?\\'
+    selection_path:
+        Details|contains:
+            - '\AppData\'
+            - '\Temp\'
+            - '\Users\Public\'
+            - '\ProgramData\'
+            - 'powershell'
+            - 'cmd.exe /c'
+            - 'mshta'
+    filter_onedrive:
+        Details|endswith: '\Microsoft\OneDrive\OneDrive.exe" /background'
+    filter_teams:
+        Details|contains: '\AppData\Local\Microsoft\Teams\Update.exe'
+    condition: selection_key and selection_path and not 1 of filter_*
+falsepositives:
+    - Per-user installers (OneDrive, Teams, Discord, Spotify) that register under AppData — add to filters after baseline review
+level: medium

@@ -1,0 +1,23 @@
+title: Windows Logon Failure (base event for brute-force correlation)
+id: 7ea0c5ee-b163-473f-a012-dc799cf517ac
+name: windows_logon_failure
+status: experimental
+description: Security 4625 network/RDP logon failures. Used only by the correlation rule T1110.001_windows_bruteforce.
+author: YHC (zeldaim)
+date: 2026-11-23
+tags:
+    - attack.credential-access
+    - attack.t1110.001
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 4625
+        LogonType:
+            - 3
+            - 10
+    condition: selection
+falsepositives:
+    - Users mistyping passwords
+level: low

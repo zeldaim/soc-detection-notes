@@ -1,0 +1,1 @@
+{"win": {"system": {"providerName": "Microsoft-Windows-Security-Auditing", "eventID": "4769", "channel": "Security", "computer": "DC01.lab.local", "systemTime": "2026-11-23T09:18:14.0000000Z", "eventRecordID": "1094"}, "eventdata": {"serviceName": "svc_sql", "ticketEncryptionType": "0x17", "status": "0x0", "ipAddress": "::ffff:192.168.56.20", "targetUserName": "yhc@LAB.LOCAL"}}}

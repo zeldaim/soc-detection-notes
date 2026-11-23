@@ -1,0 +1,1 @@
+{"win": {"system": {"providerName": "Service Control Manager", "eventID": "7045", "channel": "System", "computer": "WIN10-LAB", "systemTime": "2026-11-23T09:17:02.0000000Z", "eventRecordID": "1022"}, "eventdata": {"serviceName": "x", "imagePath": "C:\\\\Users\\\\Public\\\\svc.exe", "serviceType": "user mode service", "startType": "demand start"}}}

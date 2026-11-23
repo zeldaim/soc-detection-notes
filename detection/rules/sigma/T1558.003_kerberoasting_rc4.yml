@@ -1,0 +1,27 @@
+title: Kerberoasting — RC4 Service Ticket Request
+id: 32782639-86d3-46f7-86f4-70e90f218246
+status: experimental
+description: Security 4769 requesting an RC4-HMAC (0x17) service ticket for a user-backed SPN. Needs a domain controller (windows-server-ad-lab).
+references:
+    - https://attack.mitre.org/techniques/T1558/003/
+author: YHC (zeldaim)
+date: 2026-11-23
+tags:
+    - attack.credential-access
+    - attack.t1558.003
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 4769
+        TicketEncryptionType: '0x17'
+        Status: '0x0'
+    filter_machine:
+        ServiceName|endswith: '$'
+    filter_krbtgt:
+        ServiceName: 'krbtgt'
+    condition: selection and not 1 of filter_*
+falsepositives:
+    - Legacy applications that only support RC4
+level: high

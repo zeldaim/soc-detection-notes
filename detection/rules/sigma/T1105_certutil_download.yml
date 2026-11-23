@@ -1,0 +1,29 @@
+title: Certutil Used to Download a File
+id: ce3f87db-9253-4c85-8137-e7b3116d8240
+status: experimental
+description: certutil -urlcache / -verifyctl with a URL — LOLBin file transfer.
+references:
+    - https://attack.mitre.org/techniques/T1105/
+author: YHC (zeldaim)
+date: 2026-11-23
+tags:
+    - attack.command-and-control
+    - attack.t1105
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    selection_img:
+        Image|endswith: '\certutil.exe'
+    selection_flag:
+        CommandLine|contains:
+            - 'urlcache'
+            - 'verifyctl'
+    selection_url:
+        CommandLine|contains:
+            - 'http://'
+            - 'https://'
+    condition: all of selection_*
+falsepositives:
+    - Rare; certificate revocation troubleshooting
+level: high

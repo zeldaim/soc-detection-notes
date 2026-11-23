@@ -1,0 +1,31 @@
+title: Service Installed with Suspicious ImagePath
+id: feafc2a4-4214-47d8-9e21-38fe74e2225d
+status: experimental
+description: System event 7045 where the service binary is a shell, a script host, or lives in a user-writable path (PsExec-style and malware services).
+references:
+    - https://attack.mitre.org/techniques/T1543/003/
+author: YHC (zeldaim)
+date: 2026-11-23
+tags:
+    - attack.persistence
+    - attack.privilege-escalation
+    - attack.t1543.003
+logsource:
+    product: windows
+    service: system
+detection:
+    selection:
+        Provider_Name: 'Service Control Manager'
+        EventID: 7045
+    selection_path:
+        ImagePath|contains:
+            - 'cmd.exe'
+            - 'powershell'
+            - '%COMSPEC%'
+            - '\AppData\'
+            - '\Temp\'
+            - '\Users\Public\'
+    condition: selection and selection_path
+falsepositives:
+    - Software installers that run a temporary service from %TEMP%
+level: high

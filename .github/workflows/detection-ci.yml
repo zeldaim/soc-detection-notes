@@ -1,0 +1,33 @@
+name: detection-ci
+
+on:
+  push:
+    paths: ["detection/**", ".github/workflows/detection-ci.yml"]
+  pull_request:
+    paths: ["detection/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install sigma-cli==4.0.1 pyyaml
+      - name: Sigma syntax / ATT&CK tag check
+        run: sigma check detection/rules/sigma
+      - name: Wazuh XML well-formed
+        run: python -c "import xml.etree.ElementTree as E,re;E.fromstring('<r>'+re.sub(r'<!--.*?-->','',open('detection/rules/wazuh/0910-attack_detection_rules.xml',encoding='utf-8').read(),flags=re.S)+'</r>')"
+      - name: Synthetic tests are up to date
+        run: |
+          cd detection/tools
+          python make_synthetic.py
+          git diff --exit-code -- ../rules/tests
+      - name: Sigma rule tests (tp / tn)
+        run: cd detection/tools && python run_tests.py --no-write
+      - name: Sigma ↔ Wazuh parity
+        run: cd detection/tools && python wazuh_parity.py

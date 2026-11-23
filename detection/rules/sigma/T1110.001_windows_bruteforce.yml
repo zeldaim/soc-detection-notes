@@ -1,0 +1,23 @@
+title: Windows Brute Force from One Source
+id: 0b8d5376-8fe4-4150-981a-28c373627cf9
+status: experimental
+description: 10 or more failed network/RDP logons from the same source IP within 2 minutes.
+references:
+    - https://attack.mitre.org/techniques/T1110/001/
+author: YHC (zeldaim)
+date: 2026-11-23
+tags:
+    - attack.credential-access
+    - attack.t1110.001
+correlation:
+    type: event_count
+    rules:
+        - windows_logon_failure
+    group-by:
+        - IpAddress
+    timespan: 2m
+    condition:
+        gte: 10
+falsepositives:
+    - Service with a stale saved password retrying
+level: high

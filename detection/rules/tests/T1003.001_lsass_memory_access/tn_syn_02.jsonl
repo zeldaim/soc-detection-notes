@@ -1,0 +1,1 @@
+{"win": {"system": {"providerName": "Microsoft-Windows-Sysmon", "eventID": "10", "channel": "Microsoft-Windows-Sysmon/Operational", "computer": "WIN10-LAB", "systemTime": "2026-11-23T09:16:50.0000000Z", "eventRecordID": "1010"}, "eventdata": {"sourceImage": "C:\\\\Tools\\\\taskmgr.exe", "targetImage": "C:\\\\Windows\\\\System32\\\\lsass.exe", "grantedAccess": "0x1000"}}}
