@@ -51,6 +51,10 @@ Wazuh SIEM 기반 홈 SOC 랩에서 직접 구현한 **탐지 룰**과 운영 �
 | XDR | [Wazuh 설정·윈도우 이벤트 로그·HWP 악성코드 침투 분석](notes/xdr/xdr-edr-wazuh-practice.md) |
 | Security Gym | [로그 분석·Wazuh 디코더·커스텀 룰](notes/security-gym/log-analysis-wazuh-rules.md) · [위협 이벤트 분석](notes/security-gym/threat-events.md) |
 
+## 참고 자료
+
+- [references/](references/) — 탐지 룰 작성 참조처, SOC·탐지 엔지니어링 목록, 대학 보안 강의(버클리·MIT·스탠퍼드·KAIST·서울대), 보안 ML, 클라우드 보안, 한국어 자료
+
 ## 배운 점
 
 - 룰을 고치기 전에 **현재 상태를 먼저 측정**한다 (`wazuh-logtest`, `archives.json`, 실제 적용된 `local_rules.xml` 확인).
