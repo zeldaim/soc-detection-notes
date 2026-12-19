@@ -14,7 +14,7 @@
 
 ### 오류 메시지
 ```text
-mount src=/home/yhc/wazuh/config/wazuh_indexer/wazuh.indexer.yml
+mount src=/home/user/wazuh/config/wazuh_indexer/wazuh.indexer.yml
 not a directory
 ```
 

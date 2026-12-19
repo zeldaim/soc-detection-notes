@@ -775,9 +775,9 @@ sudo systemctl enable --now iptables
 docker exec single-node-wazuh.manager-1 /var/ossec/bin/agent_control -l
 ```
 
-> 📷 재배포 직후 `agent_control -l`: 000 매니저, 001 yhc(Active)만 등록 — Windows 에이전트는 다시 등록해야 함.
+> 📷 재배포 직후 `agent_control -l`: 000 매니저, 001 user(Active)만 등록 — Windows 에이전트는 다시 등록해야 함.
 
-Rocky Linux 에이전트(yhc) 1개만 연결
+Rocky Linux 에이전트(user) 1개만 연결
 
 재설치로 manager가 초기화되면서 에이전트 등록 정보가 날아감
 
@@ -812,9 +812,9 @@ Windows 에이전트 이름이 manager에 남아있음.
 docker exec single-node-wazuh.manager-1 /var/ossec/bin/manage_agents -l
 ```
 
-> 📷 `systemctl enable --now iptables`로 규칙 영구화. 컨테이너 이름 오타(`wazhu`) 후 다시 실행한 `agent_control -l`은 001만 Active, `manage_agents -l`에는 001 yhc·002 DESKTOP-…가 모두 등록돼 있음(002는 연결 대기).
+> 📷 `systemctl enable --now iptables`로 규칙 영구화. 컨테이너 이름 오타(`wazhu`) 후 다시 실행한 `agent_control -l`은 001만 Active, `manage_agents -l`에는 001 user·002 DESKTOP-…가 모두 등록돼 있음(002는 연결 대기).
 
-DESKTOP-5408CBA가 ID 002로 이미 등록
+<WIN-HOST>가 ID 002로 이미 등록
 
 Windows에서 서비스만 재시작
 
@@ -829,13 +829,13 @@ Restart-Service WazuhSvc
 docker exec single-node-wazuh.manager-1 /var/ossec/bin/agent_control -l
 ```
 
-DESKTOP-5408CBA가 Active확인
+<WIN-HOST>가 Active확인
 
 > 📷 Windows 에이전트 서비스 재시작 후 `agent_control -l`: 002 DESKTOP-… Active.
 
 22-1. agent_control -l , manage_agents -l
 
-> 📷 최종 상태: 000 매니저(Active/Local), 001 yhc(Active), 002 DESKTOP-…(Active).
+> 📷 최종 상태: 000 매니저(Active/Local), 001 user(Active), 002 DESKTOP-…(Active).
 
 > 📷 비교용: `agent_control -l`(연결 상태, 001만 Active였던 시점)과 `manage_agents -l`(등록 목록, 001·002)의 차이.
 
@@ -857,7 +857,7 @@ manage_agents -l — manager에 등록된 에이전트 전체 목록
         ↓
    Windows가 Manager에게 "나 등록해줘" 요청
         ↓
-   Manager가 에이전트 이름(DESKTOP-5408CBA)과 
+   Manager가 에이전트 이름(<WIN-HOST>)과 
    ID(002)를 부여하고 인증키 발급
         ↓
 2. Restart-Service WazuhSvc

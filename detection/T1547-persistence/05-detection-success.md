@@ -199,7 +199,7 @@ docker exec single-node-wazuh.manager-1 grep -A1 "logall" /var/ossec/etc/ossec.c
 docker exec single-node-wazuh.manager-1 /var/ossec/bin/agent_control -l
 ```
 
-> 📷 `agent_control -l`: 001 localhost(Active), 002 yhc(Disconnected), 003 DESKTOP-…(Windows, Active).
+> 📷 `agent_control -l`: 001 localhost(Active), 002 user(Disconnected), 003 DESKTOP-…(Windows, Active).
 
 정상 상태 확인
 
@@ -253,12 +253,12 @@ docker exec -it single-node-wazuh.manager-1 /var/ossec/bin/wazuh-logtest
 docker exec -it single-node-wazuh.manager-1 /var/ossec/bin/wazuh-logtest
 ```
 ```bash
-{"win":{"system":{"providerName":"Microsoft-Windows-Sysmon","providerGuid":"{5770385f-c22a-43e0-bf4c-06f5698ffbd9}","eventID":"13","version":"2","level":"4","task":"13","opcode":"0","keywords":"0x8000000000000000","systemTime":"2026-04-27T03:24:39.2284368Z","eventRecordID":"25251","processID":"2776","threadID":"4020","channel":"Microsoft-Windows-Sysmon/Operational","computer":"DESKTOP-5408CBA","severityValue":"INFORMATION","message":"\"Registry value set:\r\nRuleName: T1547_Run_Key_Create\r\nEventType: SetValue\r\nUtcTime: 2026-04-27 03:24:39.227\r\nProcessGuid: {4fb3ada3-d0f1-69ed-3c01-000000000600}\r\nProcessId: 3672\r\nImage: C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\r\nTargetObject: HKU\\S-1-5-21-3385978295-689239366-777767380-1001\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run\\EvilToday5\r\nDetails: calc.exe\r\nUser: DESKTOP-5408CBA\\yhc\""},"eventdata":{"ruleName":"T1547_Run_Key_Create","eventType":"SetValue","utcTime":"2026-04-27 03:24:39.227","processGuid":"{4fb3ada3-d0f1-69ed-3c01-000000000600}","processId":"3672","image":"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe","targetObject":"HKU\\\\S-1-5-21-3385978295-689239366-777767380-1001\\\\SOFTWARE\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Run\\\\EvilToday5","details":"calc.exe","user":"DESKTOP-5408CBA\\\\yhc"}}}
+{"win":{"system":{"providerName":"Microsoft-Windows-Sysmon","providerGuid":"{5770385f-c22a-43e0-bf4c-06f5698ffbd9}","eventID":"13","version":"2","level":"4","task":"13","opcode":"0","keywords":"0x8000000000000000","systemTime":"2026-04-27T03:24:39.2284368Z","eventRecordID":"25251","processID":"2776","threadID":"4020","channel":"Microsoft-Windows-Sysmon/Operational","computer":"<WIN-HOST>","severityValue":"INFORMATION","message":"\"Registry value set:\r\nRuleName: T1547_Run_Key_Create\r\nEventType: SetValue\r\nUtcTime: 2026-04-27 03:24:39.227\r\nProcessGuid: {4fb3ada3-d0f1-69ed-3c01-000000000600}\r\nProcessId: 3672\r\nImage: C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\r\nTargetObject: HKU\\<SID>\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run\\EvilToday5\r\nDetails: calc.exe\r\nUser: <WIN-HOST>\\user\""},"eventdata":{"ruleName":"T1547_Run_Key_Create","eventType":"SetValue","utcTime":"2026-04-27 03:24:39.227","processGuid":"{4fb3ada3-d0f1-69ed-3c01-000000000600}","processId":"3672","image":"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe","targetObject":"HKU\\\\<SID>\\\\SOFTWARE\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Run\\\\EvilToday5","details":"calc.exe","user":"<WIN-HOST>\\\\user"}}}
 
 ```
 ```bash
 *Phase 1: Completed pre-decoding.
-	full event: '{"win":{"system":{"providerName":"Microsoft-Windows-Sysmon","providerGuid":"{5770385f-c22a-43e0-bf4c-06f5698ffbd9}","eventID":"13","version":"2","level":"4","task":"13","opcode":"0","keywords":"0x8000000000000000","systemTime":"2026-04-27T03:24:39.2284368Z","eventRecordID":"25251","processID":"2776","threadID":"4020","channel":"Microsoft-Windows-Sysmon/Operational","computer":"DESKTOP-5408CBA","severityValue":"INFORMATION","message":"\"Registry value set:\r\nRuleName: T1547_Run_Key_Create\r\nEventType: SetValue\r\nUtcTime: 2026-04-27 03:24:39.227\r\nProcessGuid: {4fb3ada3-d0f1-69ed-3c01-000000000600}\r\nProcessId: 3672\r\nImage: C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\r\nTargetObject: HKU\\S-1-5-21-3385978295-689239366-777767380-1001\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run\\EvilToday5\r\nDetails: calc.exe\r\nUser: DESKTOP-5408CBA\\yhc\""},"eventdata":{"ruleName":"T1547_Run_Key_Create","eventType":"SetValue","utcTime":"2026-04-27 03:24:39.227","processGuid":"{4fb3ada3-d0f1-69ed-3c01-000000000600}","processId":"3672","image":"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe","targetObject":"HKU\\\\S-1-5-21-3385978295-689239366-777767380-1001\\\\SOFTWARE\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Run\\\\EvilToday5","details":"calc.exe","user":"DESKTOP-5408CBA\\\\yhc"}}}'
+	full event: '{"win":{"system":{"providerName":"Microsoft-Windows-Sysmon","providerGuid":"{5770385f-c22a-43e0-bf4c-06f5698ffbd9}","eventID":"13","version":"2","level":"4","task":"13","opcode":"0","keywords":"0x8000000000000000","systemTime":"2026-04-27T03:24:39.2284368Z","eventRecordID":"25251","processID":"2776","threadID":"4020","channel":"Microsoft-Windows-Sysmon/Operational","computer":"<WIN-HOST>","severityValue":"INFORMATION","message":"\"Registry value set:\r\nRuleName: T1547_Run_Key_Create\r\nEventType: SetValue\r\nUtcTime: 2026-04-27 03:24:39.227\r\nProcessGuid: {4fb3ada3-d0f1-69ed-3c01-000000000600}\r\nProcessId: 3672\r\nImage: C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\r\nTargetObject: HKU\\<SID>\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run\\EvilToday5\r\nDetails: calc.exe\r\nUser: <WIN-HOST>\\user\""},"eventdata":{"ruleName":"T1547_Run_Key_Create","eventType":"SetValue","utcTime":"2026-04-27 03:24:39.227","processGuid":"{4fb3ada3-d0f1-69ed-3c01-000000000600}","processId":"3672","image":"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe","targetObject":"HKU\\\\<SID>\\\\SOFTWARE\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Run\\\\EvilToday5","details":"calc.exe","user":"<WIN-HOST>\\\\user"}}}'
 
 **Phase 2: Completed decoding.
 	name: 'json'
@@ -268,11 +268,11 @@ docker exec -it single-node-wazuh.manager-1 /var/ossec/bin/wazuh-logtest
 	win.eventdata.processGuid: '{4fb3ada3-d0f1-69ed-3c01-000000000600}'
 	win.eventdata.processId: '3672'
 	win.eventdata.ruleName: 'T1547_Run_Key_Create'
-	win.eventdata.targetObject: 'HKU\\S-1-5-21-3385978295-689239366-777767380-1001\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run\\EvilToday5'
-	win.eventdata.user: 'DESKTOP-5408CBA\\yhc'
+	win.eventdata.targetObject: 'HKU\\<SID>\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run\\EvilToday5'
+	win.eventdata.user: '<WIN-HOST>\\user'
 	win.eventdata.utcTime: '2026-04-27 03:24:39.227'
 	win.system.channel: 'Microsoft-Windows-Sysmon/Operational'
-	win.system.computer: 'DESKTOP-5408CBA'
+	win.system.computer: '<WIN-HOST>'
 	win.system.eventID: '13'
 	win.system.eventRecordID: '25251'
 	win.system.keywords: '0x8000000000000000'
@@ -284,9 +284,9 @@ UtcTime: 2026-04-27 03:24:39.227
 ProcessGuid: {4fb3ada3-d0f1-69ed-3c01-000000000600}
 ProcessId: 3672
 Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
-TargetObject: HKU\S-1-5-21-3385978295-689239366-777767380-1001\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\EvilToday5
+TargetObject: HKU\<SID>\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\EvilToday5
 Details: calc.exe
-User: DESKTOP-5408CBA\yhc"'
+User: <WIN-HOST>\user"'
 	win.system.opcode: '0'
 	win.system.processID: '2776'
 	win.system.providerGuid: '{5770385f-c22a-43e0-bf4c-06f5698ffbd9}'
@@ -476,7 +476,7 @@ FIM이 HKLM\Software\Microsoft\Windows\CurrentVersion\Run 키를 모니터링하
     "value_name": "FIMTest2",
     "event": "added"
   },
-  "agent": { "name": "DESKTOP-5408CBA" }
+  "agent": { "name": "<WIN-HOST>" }
 }
 ```
 

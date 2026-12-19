@@ -400,7 +400,7 @@ sudo tail -50 /var/ossec/logs/ossec.log | grep -i "messages\|error\|warn"
 ```bash
 tail -50 /var/ossec/logs/ossec.log | grep -i "messages\|error\|warn"
 2026/04/14 12:07:56 wazuh-logcollector: INFO: (1950): Analyzing file: '/var/log/messages'.
-[yhc@localhost python-soc]$
+[user@localhost python-soc]$
 ```
 
 /var/log/messages 읽고 있지만 매니저로 안 가고 있음.
@@ -432,7 +432,7 @@ sudo grep -A5 "messages" /var/ossec/etc/ossec.conf
     <server>
       <address>127.0.0.1</address>
       <port>1514</port>
-[yhc@localhost python-soc]$
+[user@localhost python-soc]$
 
 ```
 
@@ -679,7 +679,7 @@ sudo grep "PORTSCAN" /var/ossec/logs/ossec.log
 
 sudo docker exec -it single-node-wazuh.manager-1 /var/ossec/bin/agent_control -l
 
-> 📷 `agent_control -l`: 000 wazuh.manager(Active/Local), 002 RockyLinux(Active), 003 yhc(Active), 004 DESKTOP-…(Windows, Disconnected).
+> 📷 `agent_control -l`: 000 wazuh.manager(Active/Local), 002 RockyLinux(Active), 003 user(Active), 004 DESKTOP-…(Windows, Disconnected).
 
 sudo grep "messages" /var/ossec/logs/ossec.log | tail -3
 

@@ -6,7 +6,7 @@
 
 > 📷 Kibana(localhost:5601) 초기 설정 화면에서 `https://localhost:9200` 연결 시 "Couldn't connect to cluster". 같은 호스트에서 wazuh-indexer 4.9.0이 이미 9200 포트를 쓰고 있어 ELK의 Elasticsearch와 포트가 충돌함.
 ```bash
-[yhc@localhost elk]$ docker ps -a
+[user@localhost elk]$ docker ps -a
 CONTAINER ID   IMAGE                                                  COMMAND                   CREATED         STATUS                     PORTS                                                                                                                                                                 NAMES
 8e9f105d98bd   docker.elastic.co/kibana/kibana:8.12.0                 "/bin/tini -- /usr/l…"   7 minutes ago   Up 5 minutes               0.0.0.0:5601->5601/tcp, [::]:5601->5601/tcp                                                                                                                           kibana
 6db7e5705db1   docker.elastic.co/logstash/logstash:8.12.0             "/usr/local/bin/dock…"   7 minutes ago   Up 5 minutes               0.0.0.0:5044->5044/tcp, [::]:5044->5044/tcp, 9600/tcp                                                                                                                 logstash
@@ -55,7 +55,7 @@ tp://localhost:9201/][Manticore::SocketException] Connect to localhost:9201 [loc
 [2026-04-10T02:12:31,217][WARN ][logstash.outputs.elasticsearch][main] Attempted to resurrect connection to dead ES instance, but got an error {:url=>"http://localhost:9201/", :exception=>LogStash::Outputs::ElasticSearch::HttpClient::Pool::HostUnreachableError, :message=>"Elasticsearch Unreachable: [http://localhost:9201/][Manticore::SocketException] Connect to localhost:9201 [localhost/127.0.0.1, localhost/0:0:0:0:0:0:0:1] failed: Connection refused"}
 [2026-04-10T02:12:36,221][INFO ][logstash.outputs.elasticsearch][main] Failed to perform request {:message=>"Connect to localhost:9201 [localhost/127.0.0.1, localhost/0:0:0:0:0:0:0:1] failed: Connection refused", :exception=>Manticore::SocketException, :cause=>#<Java::OrgApacheHttpConn::HttpHostConnectException: Connect to localhost:9201 [localhost/127.0.0.1, localhost/0:0:0:0:0:0:0:1] failed: Connection refused>}
 [2026-04-10T02:12:36,221][WARN ][logstash.outputs.elasticsearch][main] Attempted to resurrect connection to dead ES instance, but got an error {:url=>"http://localhost:9201/", :exception=>LogStash::Outputs::ElasticSearch::HttpClient::Pool::HostUnreachableError, :message=>"Elasticsearch Unreachable: [http://localhost:9201/][Manticore::SocketException] Connect to localhost:9201 [localhost/127.0.0.1, localhost/0:0:0:0:0:0:0:1] failed: Connection refused"}
-[yhc@localhost elk]$ 
+[user@localhost elk]$ 
 ```
 
 ### 오류
@@ -115,7 +115,7 @@ localhost 대신 컨테이너 이름으로 접속해야 함
 docker logs logstash --tail 20
 ```
 ```bash
-                                                                                                 0.0s[yhc@localhost elk]$ docker logs logstash --tail 20
+                                                                                                 0.0s[user@localhost elk]$ docker logs logstash --tail 20
 [2026-04-10T02:15:44,419][ERROR][logstash.monitoring.internalpipelinesource] Failed to fetch X-Pack information from Elasticsearch. This is likely due to failure to reach a live Elasticsearch cluster.
 [2026-04-10T02:15:44,512][INFO ][logstash.agent           ] Successfully started Logstash API endpoint {:port=>9600, :ssl_enabled=>false}
 [2026-04-10T02:15:44,717][INFO ][org.reflections.Reflections] Reflections took 69 ms to scan 1 urls, producing 132 keys and 468 values
@@ -248,13 +248,13 @@ Filebeat 로그 확인
 sudo filebeat -e -c /etc/filebeat/filebeat.yml 2>&1 | tail -20
 ```
 ```bash
-[yhc@localhost elk]$ sudo docker cp single-node-wazuh.manager-1:/var/ossec/logs/alerts/alerts.json /tmp/alerts.json
+[user@localhost elk]$ sudo docker cp single-node-wazuh.manager-1:/var/ossec/logs/alerts/alerts.json /tmp/alerts.json
 Successfully copied 12.8MB (transferred 12.8MB) to /tmp/alerts.json
-[yhc@localhost elk]$ sudo vi /etc/filebeat/filebeat.yml
-[yhc@localhost elk]$ sudo systemctl restart filebeat
-[yhc@localhost elk]$ sudo tail -20 /var/log/filebeat/filebeat
+[user@localhost elk]$ sudo vi /etc/filebeat/filebeat.yml
+[user@localhost elk]$ sudo systemctl restart filebeat
+[user@localhost elk]$ sudo tail -20 /var/log/filebeat/filebeat
 tail: cannot open '/var/log/filebeat/filebeat' for reading: 그런 파일이나 디렉터리가 없습니다
-[yhc@localhost elk]$ sudo filebeat -e -c /etc/filebeat/filebeat.yml 2>&1 | tail -20
+[user@localhost elk]$ sudo filebeat -e -c /etc/filebeat/filebeat.yml 2>&1 | tail -20
 rbx    0x7ffb8d409640
 rcx    0x7ffbb6a8d02c
 rdx    0x6

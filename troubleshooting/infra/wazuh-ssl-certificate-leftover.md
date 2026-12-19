@@ -11,18 +11,18 @@
 docker ps
 ```
 ```text
-[yhc@localhost single-node]$ docker compose up -d
-WARN[0000] /home/yhc/wazuh-docker/single-node/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion 
+[user@localhost single-node]$ docker compose up -d
+WARN[0000] /home/user/wazuh-docker/single-node/docker-compose.yml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion 
 [+] up 3/3
  ✔ Container single-node-wazuh.manager-1   Running                                                                                                                                                        0.0s
  ✔ Container single-node-wazuh.indexer-1   Started                                                                                                                                                        0.1s
  ✔ Container single-node-wazuh.dashboard-1 Started                                                                                                                                                        0.2s
-[yhc@localhost single-node]$ docker ps
+[user@localhost single-node]$ docker ps
 CONTAINER ID   IMAGE                         COMMAND                   CREATED         STATUS                                  PORTS                                                                                                                                                                 NAMES
 befa70f6e712   wazuh/wazuh-dashboard:4.9.0   "/entrypoint.sh"          8 minutes ago   Up Less than a second                   443/tcp, 0.0.0.0:443->5601/tcp, [::]:443->5601/tcp                                                                                                                    single-node-wazuh.dashboard-1
 c00d079c5608   wazuh/wazuh-indexer:4.9.0     "/entrypoint.sh open…"   8 minutes ago   Restarting (1) Less than a second ago                                                                                                                                                                         single-node-wazuh.indexer-1
 3f4ac2459330   wazuh/wazuh-manager:4.9.0     "/init"                   8 minutes ago   Up 17 seconds                           0.0.0.0:1514-1515->1514-1515/tcp, [::]:1514-1515->1514-1515/tcp, 0.0.0.0:514->514/udp, [::]:514->514/udp, 0.0.0.0:55000->55000/tcp, [::]:55000->55000/tcp, 1516/tcp   single-node-wazuh.manager-1
-[yhc@localhost single-node]$
+[user@localhost single-node]$
 ```
 ```text
 wazuh.indexer-1 → Restarting (1) ❌
@@ -41,9 +41,9 @@ docker exec single-node-wazuh.indexer-1 cat /var/log/wazuh-indexer/opensearch.lo
 ```
 ```text
 
-[yhc@localhost single-node]$ docker exec single-node-wazuh.indexer-1 cat /var/log/wazuh-indexer/opensearch.log | tail -30
+[user@localhost single-node]$ docker exec single-node-wazuh.indexer-1 cat /var/log/wazuh-indexer/opensearch.log | tail -30
 Error response from daemon: Container c00d079c560870b56420708cd7ccd2b40c4c93e50a79d5b0723ebe9075154a28 is restarting, wait until the container is running
-[yhc@localhost single-node]$
+[user@localhost single-node]$
 ```
 
 하지만 컨테이너가 재시작 중이라 접근이 안됨
@@ -51,15 +51,15 @@ Error response from daemon: Container c00d079c560870b56420708cd7ccd2b40c4c93e50a
 docker logs single-node-wazuh.indexer-1 --tail 50 2>&1 | grep -i "error\|exception\|fatal"
 ```
 ```text
-[yhc@localhost single-node]$ docker exec single-node-wazuh.indexer-1 cat /var/log/wazuh-indexer/opensearch.log | tail -30
+[user@localhost single-node]$ docker exec single-node-wazuh.indexer-1 cat /var/log/wazuh-indexer/opensearch.log | tail -30
 Error response from daemon: Container c00d079c560870b56420708cd7ccd2b40c4c93e50a79d5b0723ebe9075154a28 is restarting, wait until the container is running
-[yhc@localhost single-node]$ docker logs single-node-wazuh.indexer-1 --tail 50 2>&1 | grep -i "error\|exception\|fatal"
+[user@localhost single-node]$ docker logs single-node-wazuh.indexer-1 --tail 50 2>&1 | grep -i "error\|exception\|fatal"
 uncaught exception in thread [main]
 java.lang.IllegalStateException: failed to load plugin class [org.opensearch.security.OpenSearchSecurityPlugin]
 Likely root cause: OpenSearchException[Is a directory: /usr/share/wazuh-indexer/certs/wazuh.indexer.pem Expected a file for plugins.security.ssl.transport.pemcert_filepath]
 	at org.opensearch.cli.Command.mainWithoutErrorHandling(Command.java:138)
 For complete error details, refer to the log at /var/log/wazuh-indexer/opensearch.log
-[yhc@localhost single-node]$
+[user@localhost single-node]$
 ```
 
 원인은
@@ -90,7 +90,7 @@ CONTAINER ID   IMAGE                         COMMAND                   CREATED  
 befa70f6e712   wazuh/wazuh-dashboard:4.9.0   "/entrypoint.sh"          19 minutes ago   Restarting (1) 48 seconds ago                                                                                                                                                                             single-node-wazuh.dashboard-1
 c00d079c5608   wazuh/wazuh-indexer:4.9.0     "/entrypoint.sh open…"   19 minutes ago   Restarting (1) About a minute ago                                                                                                                                                                         single-node-wazuh.indexer-1
 3f4ac2459330   wazuh/wazuh-manager:4.9.0     "/init"                   19 minutes ago   Up 5 seconds                        0.0.0.0:1514-1515->1514-1515/tcp, [::]:1514-1515->1514-1515/tcp, 0.0.0.0:514->514/udp, [::]:514->514/udp, 0.0.0.0:55000->55000/tcp, [::]:55000->55000/tcp, 1516/tcp   single-node-wazuh.manager-1
-[yhc@localhost single-node]$
+[user@localhost single-node]$
 ```
 
 해결시도
@@ -112,7 +112,7 @@ CONTAINER ID   IMAGE                         COMMAND                   CREATED  
 831096d6daea   wazuh/wazuh-dashboard:4.9.0   "/entrypoint.sh"          6 seconds ago   Up 1 second    443/tcp, 0.0.0.0:443->5601/tcp, [::]:443->5601/tcp                                                                                                                    single-node-wazuh.dashboard-1
 ae635e876cd0   wazuh/wazuh-indexer:4.9.0     "/entrypoint.sh open…"   6 seconds ago   Up 1 second    0.0.0.0:9200->9200/tcp, [::]:9200->9200/tcp                                                                                                                           single-node-wazuh.indexer-1
 1d5e94b2675d   wazuh/wazuh-manager:4.9.0     "/init"                   6 seconds ago   Up 5 seconds   0.0.0.0:1514-1515->1514-1515/tcp, [::]:1514-1515->1514-1515/tcp, 0.0.0.0:514->514/udp, [::]:514->514/udp, 0.0.0.0:55000->55000/tcp, [::]:55000->55000/tcp, 1516/tcp   single-node-wazuh.manager-1
-[yhc@localhost single-node]$
+[user@localhost single-node]$
 ```
 
 하지만
@@ -129,7 +129,7 @@ docker logs single-node-wazuh.dashboard-1 --tail 20
 
 결과
 ```text
-[yhc@localhost single-node]$ docker logs single-node-wazuh.dashboard-1 --tail 20
+[user@localhost single-node]$ docker logs single-node-wazuh.dashboard-1 --tail 20
     at readFileSync (node:fs:490:19)
     at readFile (/usr/share/wazuh-dashboard/src/core/server/http/ssl_config.js:170:31)
     at new SslConfig (/usr/share/wazuh-dashboard/src/core/server/http/ssl_config.js:130:18)
@@ -150,7 +150,7 @@ docker logs single-node-wazuh.dashboard-1 --tail 20
     at ReplaySubject.Observable._trySubscribe (/usr/share/wazuh-dashboard/node_modules/rxjs/internal/Observable.js:44:25)
     at ReplaySubject.Subject._trySubscribe (/usr/share/wazuh-dashboard/node_modules/rxjs/internal/Subject.js:102:51)
     at ReplaySubject.Observable.subscribe (/usr/share/wazuh-dashboard/node_modules/rxjs/internal/Observable.js:30:22)
-[yhc@localhost single-node]$
+[user@localhost single-node]$
 ```
 
 #### 인증서 문제
@@ -224,10 +224,10 @@ docker compose up -d
 여전히 같은 오류가 남
 ```text
                                                                                    single-node-wazuh.indexer-1
-[yhc@localhost single-node]$ docker logs single-node-wazuh.indexer-1 --tail 10 2>&1 | grep -i "error\|fatal\|cause"
+[user@localhost single-node]$ docker logs single-node-wazuh.indexer-1 --tail 10 2>&1 | grep -i "error\|fatal\|cause"
 	at org.opensearch.cli.Command.mainWithoutErrorHandling(Command.java:138)
 For complete error details, refer to the log at /var/log/wazuh-indexer/opensearch.log
-[yhc@localhost single-node]$ 
+[user@localhost single-node]$ 
 
 ```
 
@@ -272,12 +272,12 @@ docker compose -f generate-indexer-certs.yml run --rm generator
 docker compose up -d
 ```
 ```text
-[yhc@localhost single-node]$ docker ps
+[user@localhost single-node]$ docker ps
 CONTAINER ID   IMAGE                         COMMAND                   CREATED          STATUS          PORTS                                                                                                                                                                 NAMES
 f3d0840511cb   wazuh/wazuh-dashboard:4.9.0   "/entrypoint.sh"          52 seconds ago   Up 51 seconds   443/tcp, 0.0.0.0:443->5601/tcp, [::]:443->5601/tcp                                                                                                                    single-node-wazuh.dashboard-1
 7b3a19593090   wazuh/wazuh-indexer:4.9.0     "/entrypoint.sh open…"   52 seconds ago   Up 52 seconds   0.0.0.0:9200->9200/tcp, [::]:9200->9200/tcp                                                                                                                           single-node-wazuh.indexer-1
 d228ce1b65be   wazuh/wazuh-manager:4.9.0     "/init"                   52 seconds ago   Up 52 seconds   0.0.0.0:1514-1515->1514-1515/tcp, [::]:1514-1515->1514-1515/tcp, 0.0.0.0:514->514/udp, [::]:514->514/udp, 0.0.0.0:55000->55000/tcp, [::]:55000->55000/tcp, 1516/tcp   single-node-wazuh.manager-1
-[yhc@localhost single-node]$
+[user@localhost single-node]$
 ```
 
 성공~~

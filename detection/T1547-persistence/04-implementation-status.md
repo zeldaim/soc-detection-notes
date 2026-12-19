@@ -67,7 +67,7 @@ Get-WinEvent -LogName "Microsoft-Windows-Sysmon/Operational" -MaxEvents 10 `
 검증:
 ```bash
 docker exec single-node-wazuh.manager-1 /var/ossec/bin/agent_control -l
-# ID: 003, Name: DESKTOP-5408CBA, Active ✅
+# ID: 003, Name: <WIN-HOST>, Active ✅
 ```
 
 #### ✅ 3. EventID 13 → Manager archives 전송
@@ -78,7 +78,7 @@ archives.json 수신 확인:
 ```json
 {
   "timestamp": "2026-04-26T09:43:46.191+0000",
-  "agent": {"id": "003", "name": "DESKTOP-5408CBA"},
+  "agent": {"id": "003", "name": "<WIN-HOST>"},
   "decoder": {"name": "windows_eventchannel"},
   "data": {
     "win": {
