@@ -2,6 +2,8 @@
 
 > 원본: 개인 학습 노트(Notion)에서 옮겨 정리. 스크린샷은 📷 표시로 화면 내용을 글로 옮겼습니다.
 
+> **상태 (2026-12 추가):** 이 편의 "탐지 성공" 은 **FIM 경로(rule 752)** 이야기다. Sysmon EventID 13 경로는 이 편에서도 알럿 0건으로 끝났고, Wazuh 에 제보한 뒤 열린 문제로 남아 있다. 아래에서 원인으로 짚은 `^INFORMATIONS$` 는 고친 뒤에도 알럿이 돌아오지 않았다. 이후 확인된 것과 정정은 [6편](06-upstream-reports.md).
+
 > 📷 직접 올린 Wazuh 공식 이슈 #35707 "Sysmon EventID 13 arrives in archives.json but no alert generated (Wazuh 4.9.0 Docker)": 환경(매니저 4.9.0 Docker, Windows 10 에이전트 4.9.2, Sysmon v15.20), archives.json 수신·decoder windows_eventchannel·Security 채널 60106 정상 확인, 60000→60004→61600→92300 체인 미발동, 시도한 우회(category 제거, 레벨 덮어쓰기, decoded_as·if_sid 60004 독립 룰) 모두 실패를 정리.
 
 > 📷 우회책으로 쓴 FIM(syscheck) 결과: alerts.json에 **752 "Registry Value Entry Added to the System" (T1112)** — `HKLM\Software\Microsoft\Windows\CurrentVersion\Run\FIMTest2` 추가, **751 "Registry Value Entry Deleted"** — FIMTest 삭제. 에이전트 003(Windows, 192.168.190.131), mode scheduled.

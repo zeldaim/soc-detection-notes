@@ -5,13 +5,13 @@ Wazuh SIEM 기반 홈 SOC 랩에서 직접 구현한 **탐지 룰**과 운영 �
 
 - 환경: Rocky Linux 9 + Docker (Wazuh 4.x single-node), Windows 10/11 + Sysmon 에이전트, Kali Linux(공격 VM)
 - 관련 레포: [wazuh-slack-alertbot](https://github.com/zeldaim/wazuh-slack-alertbot) · [kisa-windows-hardening-lab](https://github.com/zeldaim/kisa-windows-hardening-lab) · [home-soc-lab](https://github.com/zeldaim/home-soc-lab)
-- Wazuh 공식 이슈 리포트: [#35707](https://github.com/wazuh/wazuh/issues/35707) (Sysmon EventID 13 알림 미생성) · [#36029](https://github.com/wazuh/wazuh/issues/36029) (`if_sid` 체인 동작 변경)
+- Wazuh 공식 이슈 리포트: [#35707](https://github.com/wazuh/wazuh/issues/35707) (Sysmon EventID 13 알림 미생성) · [#36029](https://github.com/wazuh/wazuh/issues/36029) (`if_sid` 체인 동작 변경) — 이후 다른 사용자들이 재현 · 추가 분석 ([#38098](https://github.com/wazuh/wazuh/issues/38098), [정리](detection/T1547-persistence/06-upstream-reports.md))
 
 ## 탐지 (detection/)
 
 | MITRE | 내용 | 문서 |
 |---|---|---|
-| T1547 Boot or Logon Autostart | Sysmon 레지스트리(Run 키)·서비스 등록 이벤트로 지속성 탐지. 룰 체인 미발동 원인 추적 → 부분 완성 → 탐지 성공까지 5편 | [T1547-persistence/](detection/T1547-persistence/) |
+| T1547 Boot or Logon Autostart | Run 키 지속성 탐지. **FIM 경로(rule 752) 탐지 성공 · Sysmon EventID 13 경로는 열린 문제** — 룰 체인 미발동을 레벨 0 부모 체인까지 추적해 Wazuh 에 제보, 다른 사용자들이 재현. 6편 | [T1547-persistence/](detection/T1547-persistence/) · [6편: 제보와 이후](detection/T1547-persistence/06-upstream-reports.md) |
 | T1046 Network Service Discovery | iptables PORTSCAN 로그 → `/var/log/secure` 파이프라인, 커스텀 룰 100004, Kali Nmap 스캔 실탐지 | [T1046-nmap-portscan.md](detection/T1046-nmap-portscan.md) |
 
 ## 장애 대응 (troubleshooting/)
@@ -20,7 +20,7 @@ Wazuh SIEM 기반 홈 SOC 랩에서 직접 구현한 **탐지 룰**과 운영 �
 | 증상 | 원인 요약 | 문서 |
 |---|---|---|
 | SSH 브루트포스 커스텀 룰(100001) 미발동 | 기본 룰 5763과 조건 중복, 실제 적용된 룰이 의도와 다름 | [ssh-bruteforce-rule-100001.md](troubleshooting/wazuh-rules/ssh-bruteforce-rule-100001.md) |
-| SQL Injection 커스텀 룰(100005) 미발동 | 부모 룰 31103은 정상 → 룰 수정 후 매니저 재시작·새 트래픽 없이 이전 로그를 확인한 것이 원인. 룰 파일은 호스트가 아니라 컨테이너 내부에 있음 | [sqli-custom-rule-not-firing.md](troubleshooting/wazuh-rules/sqli-custom-rule-not-firing.md) |
+| SQL Injection 커스텀 룰(100005) 미발동 | 부모 룰 31103은 정상 → 룰 수정 후 매니저 재시작·새 트래픽 없이 이전 로그를 확인한 것이 원인. 룰 파일은 호스트가 아니라 컨테이너 내부에 있음. 연쇄 룰 100006 · 자동 차단은 미검증 | [sqli-custom-rule-not-firing.md](troubleshooting/wazuh-rules/sqli-custom-rule-not-firing.md) |
 | Nmap 스캔 로그는 `/var/log/secure`에 찍히는데 알림(100004) 없음 | 에이전트 `ossec.conf`의 `/var/log/secure` 블록에 `<log_format>` 누락 → 수정 중 중복 삽입(XML 구조 오류). 정리 후 100004 발동 | [rule-xml-structure-error.md](troubleshooting/wazuh-rules/rule-xml-structure-error.md) |
 
 ### 인프라 운영
