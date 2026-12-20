@@ -24,11 +24,14 @@ detection:
             - 'powershell'
             - 'cmd.exe /c'
             - 'mshta'
+            - '\Windows\Tasks\'
+    selection_rundll:
+        Details|re: '(?i)rundll32(\.exe)?"?\s+"?[^\\"\s]+\.dll'
     filter_onedrive:
         Details|endswith: '\Microsoft\OneDrive\OneDrive.exe" /background'
     filter_teams:
         Details|contains: '\AppData\Local\Microsoft\Teams\Update.exe'
-    condition: selection_key and selection_path and not 1 of filter_*
+    condition: selection_key and (selection_path or selection_rundll) and not 1 of filter_*
 falsepositives:
     - Per-user installers (OneDrive, Teams, Discord, Spotify) that register under AppData — add to filters after baseline review
 level: medium

@@ -12,7 +12,7 @@ Wazuh SIEM 기반 홈 SOC 랩에서 직접 구현한 **탐지 룰**과 운영 �
 | MITRE | 내용 | 문서 |
 |---|---|---|
 | T1547 Boot or Logon Autostart | Sysmon 레지스트리(Run 키)·서비스 등록 이벤트로 지속성 탐지. 룰 체인 미발동 원인 추적 → 부분 완성 → 탐지 성공까지 5편 | [T1547-persistence/](detection/T1547-persistence/) |
-| **ATT&CK 18개 룰 (Sigma → Wazuh)** | Windows Sysmon/Security 대상 18개 기법. Sigma 원본 · Wazuh 4.9 변환 · tp/tn 테스트 · Sigma↔Wazuh 대조 · CI. **현재: 합성 테스트·대조 통과, 랩 실로그 검증 0/18** | [rules/](detection/rules/) |
+| **ATT&CK 18개 룰 (Sigma → Wazuh)** | Windows Sysmon/Security 대상 18개 기법. Sigma 원본 · Wazuh 4.9 변환 · tp/tn 테스트 · Sigma↔Wazuh 대조 · CI. **현재: 합성 테스트·대조 통과, 타인의 공개 실로그 검증(룰 12/18 이 실제 공격 로그에서 울림, 놓친 7건 중 6건 보강), 내 랩 실로그·실환경 Wazuh 발동은 0/18** | [rules/](detection/rules/) |
 | T1046 Network Service Discovery | iptables PORTSCAN 로그 → `/var/log/secure` 파이프라인, 커스텀 룰 100004, Kali Nmap 스캔 실탐지 | [T1046-nmap-portscan.md](detection/T1046-nmap-portscan.md) |
 
 ## 장애 대응 (troubleshooting/)

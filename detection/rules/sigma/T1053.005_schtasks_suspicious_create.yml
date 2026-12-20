@@ -27,7 +27,12 @@ detection:
             - '\AppData\'
             - '\Temp\'
             - '\Users\Public\'
-    condition: selection_img and selection_action
+    selection_action_tr:
+        CommandLine|re: '(?i)/tr\s+"?[^\s"]*\\(cmd|wscript|cscript|regsvr32)\.exe'
+    selection_action_system:
+        CommandLine|re: '(?i)(/sc\s+(onlogon|onstart).*/ru\s+"?system"?|/ru\s+"?system"?.*/sc\s+(onlogon|onstart))'
+    condition: selection_img and 1 of selection_action*
 falsepositives:
     - Admin scripts that schedule PowerShell maintenance tasks — whitelist by task name (/tn) after review
+    - Installers that register ONLOGON/ONSTART tasks running as SYSTEM (added after public real logs showed attackers doing this; no benign baseline yet)
 level: medium

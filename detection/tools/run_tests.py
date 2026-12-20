@@ -57,18 +57,22 @@ def main():
             tot = sum(v for (k, _, _), v in c.items() if k == kind)
             good = sum(v for (k, _, ok), v in c.items() if k == kind and ok)
             real = sum(v for (k, s, _), v in c.items() if k == kind and s == "real")
-            return f"{good}/{tot}" + (f" (real {real})" if real else "")
+            pub = sum(v for (k, s, _), v in c.items() if k == kind and s == "pub")
+            pub_ok = sum(v for (k, s, ok), v in c.items() if k == kind and s == "pub" and ok)
+            extra = (f" (real {real})" if real else "") + (f" (공개 실로그 {pub_ok}/{pub})" if pub else "")
+            return f"{good}/{tot}" + extra
 
         tech = ", ".join(t.replace("attack.", "").upper() for t in r.tags)
         rows.append(f"| {tech} | {r.title} | {r.level} | {cell('tp')} | {cell('tn')} |")
 
     tp_real = sum(1 for fs in files.values() for p in fs if os.path.basename(p).startswith("tp_real"))
+    tp_pub = sum(1 for fs in files.values() for p in fs if os.path.basename(p).startswith("tp_pub"))
     lines = [
         "# 테스트 결과",
         "",
         "`python detection/tools/run_tests.py` 가 쓴 파일 — 손으로 고치지 않는다.",
         "",
-        f"- 룰 {len(detect)}개 · 테스트 파일 {len(cache)}개 (실제 랩 로그 tp {tp_real}개, 나머지는 합성)",
+        f"- 룰 {len(detect)}개 · 테스트 파일 {len(cache)}개 (실제 랩 로그 tp {tp_real}개 · 타인의 공개 실로그 tp {tp_pub}개, 나머지는 합성)",
         f"- 실패 {len(failures)}건",
         "- **합성 이벤트로 통과한 것은 '룰 논리가 의도대로 쓰였다'는 뜻이지 '실제 공격을 잡는다'는 뜻이 아니다.**"
         " 실제 재현 로그(tp_real)가 있는 룰만 탐지가 확인된 것으로 본다.",

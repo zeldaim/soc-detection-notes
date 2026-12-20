@@ -31,3 +31,20 @@ jobs:
         run: cd detection/tools && python run_tests.py --no-write
       - name: Sigma ↔ Wazuh parity
         run: cd detection/tools && python wazuh_parity.py
+
+  public-real-logs:
+    # 타인의 공개 실로그(EVTX-ATTACK-SAMPLES)로 다시 만든 시험. 외부 저장소가 내려가도 CI 전체가 깨지지 않게 실패를 허용한다.
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml evtx
+      - name: Build tests from the public EVTX manifest
+        run: cd detection/tools && python fetch_public_evtx.py build
+      - name: Sigma rule tests incl. public real logs
+        run: cd detection/tools && python run_tests.py --no-write
+      - name: Sigma ↔ Wazuh parity incl. public real logs
+        run: cd detection/tools && python wazuh_parity.py
