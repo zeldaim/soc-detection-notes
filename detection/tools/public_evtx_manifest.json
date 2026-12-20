@@ -1,0 +1,221 @@
+{
+ "source": "https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES (타인이 만든 공개 로그, 라이선스 파일 없음 -> 이벤트 원문은 레포에 올리지 않고 목록만 둔다)",
+ "entries": [
+  {
+   "rule": "T1547.001_run_key_persistence",
+   "evtx": "AutomatedTestingTools/Malware/DE_timestomp_and_dll_sideloading_and_RunPersist.evtx",
+   "kind": "tp",
+   "max": 10,
+   "note": "룰이 울림 (corpus_scan)",
+   "contains": "HKU\\S-1-5-21-3583694148-1414552638-2922671848-1000\\Software\\"
+  },
+  {
+   "rule": "T1547.001_run_key_persistence",
+   "evtx": "AutomatedTestingTools/Malware/sideloading_injection_persistence_run_key.evtx",
+   "kind": "tp",
+   "max": 10,
+   "note": "룰이 울림 (corpus_scan)",
+   "contains": "HKU\\S-1-5-21-3461203602-4096304019-2269080069-1000\\Software\\"
+  },
+  {
+   "rule": "T1053.005_schtasks_suspicious_create",
+   "evtx": "AutomatedTestingTools/Malware/rundll32_cmd_schtask.evtx",
+   "kind": "tp",
+   "max": 10,
+   "note": "룰이 울림 (corpus_scan)",
+   "contains": "schtasks  /Create /f /XML C:\\Users\\IEUser\\AppData\\Local\\Temp"
+  },
+  {
+   "rule": "T1053.005_schtasks_suspicious_create",
+   "evtx": "Execution/exec_persist_rundll32_mshta_scheduledtask_sysmon_1_3_11.evtx",
+   "kind": "tp",
+   "max": 10,
+   "note": "룰이 울림 (corpus_scan)",
+   "contains": "\"C:\\Windows\\System32\\schtasks.exe\" /Create /sc MINUTE /MO 60"
+  },
+  {
+   "rule": "T1003.001_lsass_memory_access",
+   "evtx": "Credential Access/sysmon_10_11_outlfank_dumpert_and_andrewspecial_memdump.evtx",
+   "kind": "tp",
+   "max": 10,
+   "note": "룰이 울림 (corpus_scan)",
+   "contains": "C:\\Windows\\system32\\lsass.exe"
+  },
+  {
+   "rule": "T1003.001_lsass_memory_access",
+   "evtx": "Credential Access/sysmon_2x10_lsass_with_different_pid_RtlCreateProcessReflection.evtx",
+   "kind": "tp",
+   "max": 10,
+   "note": "룰이 울림 (corpus_scan)",
+   "contains": "C:\\windows\\system32\\lsass.exe"
+  },
+  {
+   "rule": "T1490_shadow_copy_deletion",
+   "evtx": "AutomatedTestingTools/PanacheSysmon_vs_AtomicRedTeam01.evtx",
+   "kind": "tp",
+   "max": 10,
+   "note": "룰이 울림 (corpus_scan)",
+   "contains": "vssadmin.exe  delete shadows /all /quiet"
+  },
+  {
+   "rule": "T1105_certutil_download",
+   "evtx": "AutomatedTestingTools/panache_sysmon_vs_EDRTestingScript.evtx",
+   "kind": "tp",
+   "max": 10,
+   "note": "룰이 울림 (corpus_scan)",
+   "contains": "certutil.exe  -urlcache -split -f https://raw.githubusercont"
+  },
+  {
+   "rule": "T1218.005_mshta_remote_script",
+   "evtx": "AutomatedTestingTools/panache_sysmon_vs_EDRTestingScript.evtx",
+   "kind": "tp",
+   "max": 10,
+   "note": "룰이 울림 (corpus_scan)",
+   "contains": "mshta.exe  javascript:a=GetObject(\"script:https://raw.github"
+  },
+  {
+   "rule": "T1218.005_mshta_remote_script",
+   "evtx": "Execution/exec_persist_rundll32_mshta_scheduledtask_sysmon_1_3_11.evtx",
+   "kind": "tp",
+   "max": 10,
+   "note": "룰이 울림 (corpus_scan)",
+   "contains": "\"C:\\Windows\\System32\\mshta.exe\" https://hotelesms.com/talsk."
+  },
+  {
+   "rule": "T1059.001_powershell_encoded_command",
+   "evtx": "Credential Access/discovery_sysmon_1_iis_pwd_and_config_discovery_appcmd.evtx",
+   "kind": "tp",
+   "max": 10,
+   "note": "룰이 울림 (corpus_scan)",
+   "contains": "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" "
+  },
+  {
+   "rule": "T1003.001_comsvcs_minidump",
+   "evtx": "Credential Access/sysmon_10_1_memdump_comsvcs_minidump.evtx",
+   "kind": "tp",
+   "max": 10,
+   "note": "룰이 울림 (corpus_scan)",
+   "contains": "rundll32 C:\\windows\\system32\\comsvcs.dll, MiniDump 4868 C:\\W"
+  },
+  {
+   "rule": "T1136.001_local_account_created",
+   "evtx": "Defense Evasion/DE_Fake_ComputerAccount_4720.evtx",
+   "kind": "tp",
+   "max": 10,
+   "note": "룰이 울림 (corpus_scan)",
+   "event_ids": [
+    "4720"
+   ]
+  },
+  {
+   "rule": "T1543.003_suspicious_service_install",
+   "evtx": "Lateral Movement/LM_Remote_Service02_7045.evtx",
+   "kind": "tp",
+   "max": 10,
+   "note": "룰이 울림 (corpus_scan)",
+   "event_ids": [
+    "7045"
+   ]
+  },
+  {
+   "rule": "T1543.003_suspicious_service_install",
+   "evtx": "Privilege Escalation/System_7045_namedpipe_privesc.evtx",
+   "kind": "tp",
+   "max": 10,
+   "note": "룰이 울림 (corpus_scan)",
+   "event_ids": [
+    "7045"
+   ]
+  },
+  {
+   "rule": "T1098_added_to_local_admins",
+   "evtx": "Persistence/Network_Service_Guest_added_to_admins_4732.evtx",
+   "kind": "tp",
+   "max": 10,
+   "note": "룰이 울림 (corpus_scan)",
+   "event_ids": [
+    "4732"
+   ]
+  },
+  {
+   "rule": "T1021.002_psexec_named_pipe",
+   "evtx": "Privilege Escalation/sysmon_privesc_psexec_dwell.evtx",
+   "kind": "tp",
+   "max": 10,
+   "note": "룰이 울림 (corpus_scan)",
+   "contains": "\\PSEXESVC"
+  },
+  {
+   "rule": "T1053.005_schtasks_suspicious_create",
+   "evtx": "AutomatedTestingTools/PanacheSysmon_vs_AtomicRedTeam01.evtx",
+   "kind": "tp",
+   "max": 10,
+   "contains": "SCHTASKS  /Create /SC ONCE /TN spawn",
+   "note": "놓침: /TR 가 단독 cmd.exe"
+  },
+  {
+   "rule": "T1053.005_schtasks_suspicious_create",
+   "evtx": "AutomatedTestingTools/panache_sysmon_vs_EDRTestingScript.evtx",
+   "kind": "tp",
+   "max": 10,
+   "contains": "schtasks  /create /tn \"mysc\"",
+   "note": "놓침: /TR calc.exe /RU System"
+  },
+  {
+   "rule": "T1547.001_run_key_persistence",
+   "evtx": "Lateral Movement/lm_remote_registry_sysmon_1_13_3.evtx",
+   "kind": "tp",
+   "max": 10,
+   "contains": "smssvc.dll,Start",
+   "note": "놓침: 값이 rundll32 (svchost 가 원격 레지스트리로 씀)",
+   "event_ids": [
+    "13"
+   ]
+  },
+  {
+   "rule": "T1547.001_run_key_persistence",
+   "evtx": "Lateral Movement/wmi_remote_registry_sysmon.evtx",
+   "kind": "tp",
+   "max": 10,
+   "contains": "wmipers",
+   "note": "놓침: 값이 rundll32 (wmiprvse 가 씀)",
+   "event_ids": [
+    "13"
+   ]
+  },
+  {
+   "rule": "T1547.001_run_key_persistence",
+   "evtx": "Persistence/evasion_persis_hidden_run_keyvalue_sysmon_13.evtx",
+   "kind": "tp",
+   "max": 10,
+   "contains": "taskhost.exe",
+   "note": "놓침: 값이 C:\\Windows\\Tasks, 쓴 프로세스는 C:\\Users\\Public\\...",
+   "event_ids": [
+    "13"
+   ]
+  },
+  {
+   "rule": "T1003.001_lsass_memory_access",
+   "evtx": "Credential Access/CA_sysmon_hashdump_cmd_meterpreter.evtx",
+   "kind": "tp",
+   "max": 10,
+   "contains": "voice_mail.msg.exe",
+   "note": "놓침: GrantedAccess 0x1f1fff",
+   "event_ids": [
+    "10"
+   ]
+  },
+  {
+   "rule": "T1003.001_lsass_memory_access",
+   "evtx": "Privilege Escalation/sysmon_privesc_from_admin_to_system_handle_inheritance.evtx",
+   "kind": "tp",
+   "max": 10,
+   "contains": "python27",
+   "note": "알려진 놓침(보강 안 함): GrantedAccess 0x101ffb, python.exe 의 핸들 상속 권한 상승 시험",
+   "event_ids": [
+    "10"
+   ],
+   "known_miss": true
+  }
+ ]
+}

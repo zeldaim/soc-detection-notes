@@ -1,0 +1,54 @@
+# 오탐 튜닝 기록
+
+두 종류를 구분해서 적는다.
+- **설계 단계 필터** — 데이터를 보기 전에, 공개 자료와 흔한 관리 도구를 근거로 넣은 것. 근거가 약하다.
+- **측정 후 튜닝** — 랩의 정상 로그(기준선)에 돌려 실제로 울린 것을 보고 바꾼 것. 숫자가 있어야 한다.
+
+## 기준선 측정 절차
+
+1. 공격 없이 평소처럼 Windows VM 을 24시간 사용 (브라우저, 업데이트, Office, 개발 도구).
+2. `docker exec single-node-wazuh.manager-1 cat /var/ossec/logs/archives/archives.json > baseline.json`
+3. `python detection/tools/sigma_eval.py scan baseline.json`
+4. 울린 룰마다 아래 표에 한 줄: 무엇이 울렸나 → 정상인가 → 무엇을 바꿨나 → 다시 돌린 결과.
+5. 바꾼 뒤에는 그 정상 이벤트를 `extract_real.py --kind tn` 으로 테스트에 넣어 **다시 울리지 않음을 고정**한다.
+
+## 측정 후 튜닝
+
+| 날짜 | 룰 | 기준선 이벤트 수 | 발동 | 원인 | 조치 | 재측정 |
+|---|---|---|---|---|---|---|
+| — | — | — | — | 아직 측정 전 | — | — |
+
+## 공개 실로그로 찾은 놓침 (2026-12-21)
+
+**출처:** [sbousseaden/EVTX-ATTACK-SAMPLES](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES) — 타인이 실제 공격 도구로 남긴 Windows 로그 278개 파일 · 37,364 이벤트. 내 랩의 로그가 아니다.
+**방법:** `tools/corpus_scan.py` 로 룰 18개 전부를 코퍼스에 돌리고, `tools/corpus_fn.py` 로 룰과 무관한 단순 정규식이 뽑은 정답 후보와 비교(파일 단위). 판정은 Sigma 판정기이며 Wazuh 에이전트 → 매니저 경로는 거치지 않았다.
+**한계:** 코퍼스는 **공격 로그뿐**이라 오탐은 못 잰다(검증 6단계는 여전히 미측정). 아래 보강은 같은 코퍼스의 놓친 로그를 보고 했으므로 보강 후 수치는 낙관적이다.
+
+놓친 실제 공격 (보강 전, 모두 `tests/<룰>/tp_pub_*.jsonl` 로 고정 — 이 파일은 레포에 안 올리고 `public_evtx_manifest.json` 으로 다시 만든다):
+
+| 룰 | 놓친 로그 | 원인 | 조치 |
+|---|---|---|---|
+| T1053.005 | `schtasks /Create /SC ONCE /TN spawn /TR C:\windows\system32\cmd.exe` | 동작 목록에 `cmd.exe /c` 는 있지만 `/TR` 의 단독 cmd.exe 는 없음 | `/TR` 대상이 cmd · wscript · cscript · regsvr32 이면 추가 |
+| T1053.005 | `schtasks /create /tn "mysc" /tr ...\calc.exe /sc ONLOGON /ru "System"` | 로그온 · 부팅 시 SYSTEM 권한으로 도는 작업을 안 봄 | `/sc onlogon\|onstart` + `/ru system` 조합 추가 |
+| T1547.001 | 값 `rundll32.exe a.dll, DllMain` (wmiprvse 가 HKLM Run 에 씀), `Rundll32.exe smssvc.dll,Start` (svchost 가 원격 레지스트리로 씀) | 값 경로 목록에 rundll32 가 없음 | 경로 없는 DLL 이름을 받는 rundll32 추가 (정상 사용은 대개 전체 경로) |
+| T1547.001 | 값 `"c:\windows\tasks\taskhost.exe"` | `\Windows\Tasks\` (사용자 쓰기 가능, 숨김 장소)가 목록에 없음 | 목록에 추가 |
+| T1003.001 (lsass 접근) | meterpreter hashdump, GrantedAccess `0x1f1fff` | 허용 값이 정확히 5개 | 흔한 도구 값 `0x1f0fff` `0x1f1fff` `0x1f3fff` 추가 |
+
+**보강하지 않은 것 (남은 놓침)**
+- T1547.001: 값이 아니라 **쓴 프로세스(Image)** 가 `C:\Users\Public\tools\evasion\a.exe` 처럼 쓰기 가능한 경로인 경우. 이번 로그(`taskhost.exe` 값)는 `\Windows\Tasks\` 추가로 잡혔지만 그건 값 쪽 우연이고, Image 경로 조건 자체는 아직 없다. 다른 필드끼리의 OR 이라 Wazuh 에서는 룰이 두 개가 돼서 Sigma 와 일대일 대조(`wazuh_parity.py`)가 깨진다. 대조 방식을 바꾸고 나서 추가할 것.
+- T1003.001 (lsass 접근): `python.exe` 가 `0x101ffb` 로 연 경우(핸들 상속 권한 상승 시험). 특이한 값이라 그대로 두었다. 일반 해법은 `PROCESS_VM_READ(0x10)` 비트 검사지만 정상 접근(작업 관리자 · 보안 도구)이 늘 가능성이 커서 기준선 없이는 넣지 않는다.
+- 이 코퍼스에 해당 공격이 **없어서 평가하지 못한** 룰: T1087.002 · T1110.001(분산 아닌 대량 실패) · T1548.002(fodhelper, 코퍼스에는 sdclt · eventvwr 만) · T1558.003 · T1685 · T1685.005(코퍼스에는 명령이 아니라 로그 삭제 **이벤트** 104 · 1102 만 있다 — 이 룰은 그 이벤트를 안 본다).
+
+## 설계 단계 필터 (검증 전)
+
+| 룰 | 필터 | 근거 | 위험 |
+|---|---|---|---|
+| T1059.001 | 부모가 `CcmExec.exe` | SCCM 이 인코딩된 스크립트를 실행 | 공격자가 SCCM 을 장악하면 사각지대 |
+| T1003.001 (lsass access) | MsMpEng · wininit · csrss · svchost · wmiprvse · MRT | 정상적으로 lsass 핸들을 여는 시스템 프로세스 | 이미지 경로가 아니라 **이름 끝만** 봄 → `C:\Temp\svchost.exe` 로 우회 가능. 실로그 후 전체 경로로 좁힐 것 |
+| T1547.001 | OneDrive `/background`, Teams Update.exe | AppData 에 등록하는 대표적 정상 앱 | 개인 PC 마다 다름 → 기준선 필요 |
+| T1136.001 | 생성자 `svc_provision` | 랩의 가상 프로비저닝 계정 (실존 X) | 조직마다 바꿔야 하는 자리 표시 |
+| T1558.003 | 서비스 이름 `$` 끝 · `krbtgt` | 컴퓨터 계정·TGT 는 Kerberoasting 대상 아님 | RC4 를 쓰는 레거시 앱이 있으면 오탐 다수 |
+
+## 다음에 볼 것
+
+- lsass 필터를 이름 끝(`endswith`)에서 전체 경로(`C:\Windows\System32\...`)로 좁히면 우회는 줄지만 Defender 플랫폼 경로(버전 폴더)가 바뀔 때마다 오탐 → 어느 쪽 비용이 큰지 기준선으로 판단.

@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+archives.json
+baseline.json
+detection/rules/tests/**/tp_pub_*.jsonl
+detection/tools/.evtx_cache/
+detection/rules/tests/_known_miss/

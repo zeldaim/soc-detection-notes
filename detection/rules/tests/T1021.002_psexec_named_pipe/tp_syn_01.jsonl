@@ -1,0 +1,1 @@
+{"win": {"system": {"providerName": "Microsoft-Windows-Sysmon", "eventID": "17", "channel": "Microsoft-Windows-Sysmon/Operational", "computer": "WIN10-LAB", "systemTime": "2026-11-23T09:18:09.0000000Z", "eventRecordID": "1089"}, "eventdata": {"eventType": "CreatePipe", "pipeName": "\\\\PSEXESVC", "image": "C:\\\\Windows\\\\PSEXESVC.exe"}}}

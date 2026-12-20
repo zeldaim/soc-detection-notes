@@ -1,0 +1,1 @@
+{"win": {"system": {"providerName": "Microsoft-Windows-Security-Auditing", "eventID": "4769", "channel": "Security", "computer": "DC01.lab.local", "systemTime": "2026-11-23T09:18:16.0000000Z", "eventRecordID": "1096"}, "eventdata": {"serviceName": "WIN10-LAB$", "ticketEncryptionType": "0x17", "status": "0x0"}}}

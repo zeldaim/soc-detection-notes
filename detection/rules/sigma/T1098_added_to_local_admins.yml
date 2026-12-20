@@ -1,0 +1,23 @@
+title: Member Added to Local Administrators
+id: 3960c0b6-e958-42a3-82e7-156ed7dc19d4
+status: experimental
+description: Security event 4732 where the target group is BUILTIN\Administrators (S-1-5-32-544).
+references:
+    - https://attack.mitre.org/techniques/T1098/
+author: YHC (zeldaim)
+date: 2026-11-23
+tags:
+    - attack.persistence
+    - attack.privilege-escalation
+    - attack.t1098
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 4732
+        TargetSid: 'S-1-5-32-544'
+    condition: selection
+falsepositives:
+    - Planned admin changes
+level: high

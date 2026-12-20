@@ -1,0 +1,23 @@
+title: Windows Event Log Cleared with wevtutil
+id: 9c5e93d3-1dd4-4ab3-a8d3-5ff4be5c020a
+status: experimental
+description: (ATT&CK v20 T1685.005, formerly T1070.001) wevtutil cl / clear-log, used to wipe evidence. Complements Wazuh 60117 (Security 1102), which only covers the Security log.
+references:
+    - https://attack.mitre.org/techniques/T1685/005/
+author: YHC (zeldaim)
+date: 2026-11-23
+tags:
+    - attack.defense-impairment
+    - attack.t1685.005
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    selection_img:
+        Image|endswith: '\wevtutil.exe'
+    selection_cli:
+        CommandLine|re: '(?i)\s(cl|clear-log)\s'
+    condition: selection_img and selection_cli
+falsepositives:
+    - Lab resets
+level: high

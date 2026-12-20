@@ -1,0 +1,28 @@
+title: Defender Disabled or Excluded via PowerShell
+id: 25dcf711-017d-4ffd-86f3-4e7c93dcdca6
+status: experimental
+description: (ATT&CK v20 T1685, formerly T1562.001) Set-MpPreference disabling real-time protection, or Add-MpPreference adding an exclusion.
+references:
+    - https://attack.mitre.org/techniques/T1685/
+author: YHC (zeldaim)
+date: 2026-11-23
+tags:
+    - attack.defense-impairment
+    - attack.t1685
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    selection_disable:
+        CommandLine|contains|all:
+            - 'Set-MpPreference'
+            - '-Disable'
+    selection_exclusion:
+        CommandLine|contains:
+            - 'Add-MpPreference -ExclusionPath'
+            - 'Add-MpPreference -ExclusionProcess'
+            - 'Add-MpPreference -ExclusionExtension'
+    condition: 1 of selection_*
+falsepositives:
+    - Admins adding build-folder exclusions — whitelist by path after review
+level: high

@@ -1,0 +1,1 @@
+{"win": {"system": {"providerName": "Microsoft-Windows-Security-Auditing", "eventID": "4732", "channel": "Security", "computer": "WIN10-LAB", "systemTime": "2026-11-23T09:17:07.0000000Z", "eventRecordID": "1027"}, "eventdata": {"targetSid": "S-1-5-32-555", "targetUserName": "Remote Desktop Users", "memberSid": "S-1-5-21-1-2-3-1005"}}}

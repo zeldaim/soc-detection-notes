@@ -1,0 +1,22 @@
+title: UAC Bypass via ms-settings Handler (fodhelper)
+id: 68361739-94a9-4c8b-a978-880281fa0abd
+status: experimental
+description: Writing HKCU\Software\Classes\ms-settings\shell\open\command — the fodhelper/computerdefaults UAC bypass.
+references:
+    - https://attack.mitre.org/techniques/T1548/002/
+author: YHC (zeldaim)
+date: 2026-11-23
+tags:
+    - attack.privilege-escalation
+    - attack.stealth
+    - attack.t1548.002
+logsource:
+    product: windows
+    category: registry_set
+detection:
+    selection:
+        TargetObject|re: '(?i)\\Software\\Classes\\ms-settings\\shell\\open\\command\\'
+    condition: selection
+falsepositives:
+    - Unlikely
+level: high

@@ -1,0 +1,23 @@
+title: Local User Account Created
+id: 8728e760-103a-4b1a-a52c-d02254d9ff35
+status: experimental
+description: Security event 4720. Wazuh already alerts (60109, level 8); this rule adds ATT&CK mapping and drops accounts created by the provisioning account.
+references:
+    - https://attack.mitre.org/techniques/T1136/001/
+author: YHC (zeldaim)
+date: 2026-11-23
+tags:
+    - attack.persistence
+    - attack.t1136.001
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 4720
+    filter_provisioning:
+        SubjectUserName: 'svc_provision'
+    condition: selection and not filter_provisioning
+falsepositives:
+    - Helpdesk account creation — correlate with ticket system
+level: medium

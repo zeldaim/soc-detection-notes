@@ -1,0 +1,39 @@
+title: Suspicious LSASS Process Access
+id: ed9ee172-8cd3-4fa0-bcd0-0a52787e79d6
+status: experimental
+description: A process opens lsass.exe with access rights used by credential dumpers (Mimikatz sekurlsa, procdump-style dumps).
+references:
+    - https://attack.mitre.org/techniques/T1003/001/
+author: YHC (zeldaim)
+date: 2026-11-23
+tags:
+    - attack.credential-access
+    - attack.t1003.001
+logsource:
+    product: windows
+    category: process_access
+detection:
+    selection:
+        TargetImage|endswith: '\lsass.exe'
+        GrantedAccess:
+            - '0x1010'
+            - '0x1410'
+            - '0x1438'
+            - '0x143a'
+            - '0x1fffff'
+            - '0x1f0fff'
+            - '0x1f1fff'
+            - '0x1f3fff'
+    filter_system:
+        SourceImage|endswith:
+            - '\MsMpEng.exe'
+            - '\wininit.exe'
+            - '\csrss.exe'
+            - '\svchost.exe'
+            - '\wmiprvse.exe'
+            - '\MRT.exe'
+    condition: selection and not filter_system
+falsepositives:
+    - EDR/AV agents not in the filter list
+    - Windows Error Reporting (WerFault.exe) on lsass crash
+level: high

@@ -1,0 +1,24 @@
+title: PsExec Service Named Pipe
+id: 8350aff3-bb69-441a-9f66-5d3620692232
+status: experimental
+description: Named pipe \PSEXESVC (or its -stdin/-stdout pipes) created — PsExec lateral movement over SMB admin shares.
+references:
+    - https://attack.mitre.org/techniques/T1021/002/
+    - https://attack.mitre.org/techniques/T1569/002/
+author: YHC (zeldaim)
+date: 2026-11-23
+tags:
+    - attack.lateral-movement
+    - attack.execution
+    - attack.t1021.002
+    - attack.t1569.002
+logsource:
+    product: windows
+    category: pipe_created
+detection:
+    selection:
+        PipeName|startswith: '\PSEXESVC'
+    condition: selection
+falsepositives:
+    - Sanctioned admin use of PsExec — whitelist by source host
+level: medium

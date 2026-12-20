@@ -1,0 +1,38 @@
+title: Scheduled Task Created with Suspicious Action
+id: d4358a7c-ba54-4e3a-b41e-bb161d910331
+status: experimental
+description: schtasks.exe /create whose action runs a script interpreter or a file in a user-writable path.
+references:
+    - https://attack.mitre.org/techniques/T1053/005/
+author: YHC (zeldaim)
+date: 2026-11-23
+tags:
+    - attack.persistence
+    - attack.execution
+    - attack.t1053.005
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    selection_img:
+        Image|endswith: '\schtasks.exe'
+        CommandLine|contains: '/create'
+    selection_action:
+        CommandLine|contains:
+            - 'powershell'
+            - 'cmd /c'
+            - 'cmd.exe /c'
+            - 'mshta'
+            - 'rundll32'
+            - '\AppData\'
+            - '\Temp\'
+            - '\Users\Public\'
+    selection_action_tr:
+        CommandLine|re: '(?i)/tr\s+"?[^\s"]*\\(cmd|wscript|cscript|regsvr32)\.exe'
+    selection_action_system:
+        CommandLine|re: '(?i)(/sc\s+(onlogon|onstart).*/ru\s+"?system"?|/ru\s+"?system"?.*/sc\s+(onlogon|onstart))'
+    condition: selection_img and 1 of selection_action*
+falsepositives:
+    - Admin scripts that schedule PowerShell maintenance tasks — whitelist by task name (/tn) after review
+    - Installers that register ONLOGON/ONSTART tasks running as SYSTEM (added after public real logs showed attackers doing this; no benign baseline yet)
+level: medium
