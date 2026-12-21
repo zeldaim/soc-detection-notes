@@ -31,12 +31,22 @@ jobs:
         run: cd detection/tools && python run_tests.py --no-write
       - name: Sigma ↔ Wazuh parity
         run: cd detection/tools && python wazuh_parity.py
+      - name: Decoder format + evaluator unit tests (pinned to a real Wazuh alert)
+        run: cd detection/tools && python test_wazuh_format.py
+      - uses: actions/cache@v4
+        with:
+          path: detection/tools/.wazuh_ruleset_v4.9.0
+          key: wazuh-ruleset-v4.9.0
+      - name: Wazuh rule-tree simulation (does our rule really alert, or does a stock rule win?)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: cd detection/tools && python wazuh_tree_sim.py
       - name: hunt.py smoke test (must fire on the test set, exit code 1)
         run: |
           cd detection/tools
           set +e; python hunt.py ../rules/tests --max 0 > hunt.out; code=$?; set -e
           cat hunt.out
-          test "$code" -eq 1 && grep -q "18 rules fired" hunt.out
+          test "$code" -eq 1 && grep -q "18 rules · 18 fired" hunt.out
 
   public-real-logs:
     # 타인의 공개 실로그(EVTX-ATTACK-SAMPLES)로 다시 만든 시험. 외부 저장소가 내려가도 CI 전체가 깨지지 않게 실패를 허용한다.
@@ -54,3 +64,11 @@ jobs:
         run: cd detection/tools && python run_tests.py --no-write
       - name: Sigma ↔ Wazuh parity incl. public real logs
         run: cd detection/tools && python wazuh_parity.py
+      - uses: actions/cache@v4
+        with:
+          path: detection/tools/.wazuh_ruleset_v4.9.0
+          key: wazuh-ruleset-v4.9.0
+      - name: Wazuh rule-tree simulation incl. public real logs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: cd detection/tools && python wazuh_tree_sim.py

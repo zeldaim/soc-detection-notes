@@ -21,8 +21,9 @@ git clone https://github.com/zeldaim/soc-detection-notes && cd soc-detection-not
 pip install -r requirements.txt
 
 cd detection/tools
-python run_tests.py --no-write          # 79 tp/tn test files, expect "실패 0" (0 failures)
+python run_tests.py --no-write          # 58 tp/tn test files in git (81 after fetch_public_evtx.py build), expect "실패 0"
 python wazuh_parity.py                  # same events → Sigma vs Wazuh XML must agree (0 mismatches)
+python wazuh_tree_sim.py                # push events through all 4,481 stock Wazuh 4.9 rules: does OUR rule alert?
 python hunt.py C:\path\to\Sysmon.evtx   # run the 18 rules on YOUR logs
 ```
 
@@ -30,7 +31,7 @@ python hunt.py C:\path\to\Sysmon.evtx   # run the 18 rules on YOUR logs
 (`--json` for pipelines; exit code 1 when something fired):
 
 ```
-1 events scanned · 18 rules · 1 rules fired
+1 event scanned · 18 rules · 1 fired
 
 [    high]     1  Suspicious LSASS Process Access  (T1003.001)
               {"SourceImage": "C:\\Users\\IEUser\\Desktop\\mimikatz_trunk\\Win32\\mimikatz.exe", "TargetImage": "C:\\Windows\\system32\\lsass.exe", "GrantedAccess": "0x1010", ...}
@@ -69,10 +70,11 @@ ATT&CK v20.1 IDs (T1070.001 → T1685.005, T1562.001 → T1685).
 |---|---|---|
 | 1. `sigma check` | syntax, valid ATT&CK tags | ✅ 0 errors |
 | 2. Synthetic tp/tn | the logic does what I intended (filters included) | ✅ 56 files |
-| 3. Sigma ↔ Wazuh parity | nothing broke while translating to XML | ✅ 0 mismatches |
+| 3. Sigma ↔ Wazuh parity | nothing broke while translating to XML — on values **as the manager decodes them** (`\\`, `\"`, severityValue) | ✅ 0 mismatches (found and fixed 2 quote-escaping bugs) |
+| 3b. **Wazuh rule-tree simulation** | our rule is the one that alerts — not a stock sibling with equal/higher level | ✅ 0 undocumented losses · 1 documented (100301 vs stock 92900) |
 | 4a. **Public real attack logs** | catches logs left by real tools, not by me | 🟡 12/18 rules fire · 23/24 tests · 6 rules have no sample |
 | 4b. My own lab logs | works with my Sysmon config + agent | ⏳ 0/18 |
-| 5. **Live Wazuh manager** | agent → manager → `alerts.json` | ⏳ 0/18 — see [EXP-02](detection/EXPERIMENTS.md#exp-02) |
+| 5. **Live Wazuh manager** | agent → manager → `alerts.json` | ⏳ 0/18 — see [EXP-03](detection/EXPERIMENTS.md#exp-03) |
 | 6. False-positive baseline | how noisy on normal activity | ⏳ not measured |
 
 Stage 4a found **7 real attacks the rules missed; 6 were fixed** ([tuning log](detection/rules/TUNING_LOG.md)). Post-fix numbers are
@@ -85,7 +87,7 @@ optimistic because the fixes were made on the same corpus — this is stated, no
 | ID | Question | Needs | Status |
 |---|---|---|---|
 | EXP-01 | Do the rules catch real attack logs they were not written from? | Python only | ✅ reproducible in CI |
-| EXP-02 | Does a custom Wazuh rule lose to a **stock sibling rule** and never get evaluated? | Wazuh 4.9 + Windows VM | 🔬 open — help wanted |
+| EXP-02 | Does a custom Wazuh rule lose to a **stock sibling rule**? | Python only | ✅ answered from source + simulated in CI — my first hypothesis was wrong, [correction](detection/EXPERIMENTS.md#exp-02) |
 | EXP-03 | Do `if_sid` children of **level-0 parents** fail in live `analysisd` (but pass `wazuh-logtest`)? | Wazuh 4.9 + Windows VM | 🔬 reported upstream ([#36029](https://github.com/wazuh/wazuh/issues/36029), [#35707](https://github.com/wazuh/wazuh/issues/35707)) |
 | EXP-04 | False-positive rate on a normal workday | 24h of benign logs | 🔬 open — help wanted |
 
@@ -94,7 +96,7 @@ optimistic because the fixes were made on the same corpus — this is stated, no
 Real logs beat everything here. The most useful contributions, in order:
 
 1. **Run `hunt.py` on your environment and report false positives** → [false-positive issue](https://github.com/zeldaim/soc-detection-notes/issues/new?template=false-positive.yml)
-2. **Run EXP-02/03 on a live Wazuh** and post the result → [live Wazuh result](https://github.com/zeldaim/soc-detection-notes/issues/new?template=live-wazuh-result.yml)
+2. **Run EXP-03 (or the EXP-02 live check) on a live Wazuh** and post the result → [live Wazuh result](https://github.com/zeldaim/soc-detection-notes/issues/new?template=live-wazuh-result.yml)
 3. **A real log the rules miss** → [missed detection](https://github.com/zeldaim/soc-detection-notes/issues/new?template=missed-detection.yml)
 4. New rule = Sigma + Wazuh XML + tp/tn tests → see [CONTRIBUTING.md](CONTRIBUTING.md)
 
@@ -105,7 +107,7 @@ detection/
 ├── rules/sigma/        18 Sigma rules (+1 correlation base rule)
 ├── rules/wazuh/        same rules as Wazuh 4.9 XML
 ├── rules/tests/        tp/tn events per rule (format: rules/tests/README.md)
-├── tools/              hunt.py · run_tests.py · wazuh_parity.py · corpus_*.py · fetch_public_evtx.py
+├── tools/              hunt.py · run_tests.py · wazuh_parity.py · wazuh_tree_sim.py · wazuh_format.py · corpus_*.py · fetch_public_evtx.py
 ├── EXPERIMENTS.md      reproducible experiments
 └── T1547-persistence/  6-part investigation that ended in two upstream Wazuh issues (Korean)
 troubleshooting/        SIEM operations incidents: custom rules not firing, disk full, certs… (Korean)

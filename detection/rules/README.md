@@ -15,7 +15,10 @@ tools/
 ├── sigma_eval.py             작은 Sigma 판정기 + `scan` (정상 로그 기준선 오탐 측정)
 ├── run_tests.py              tp/tn 테스트 + 룰 간 중복 탐지 표시
 ├── wazuh_parity.py           같은 이벤트로 Sigma 와 Wazuh XML 의 답이 같은지 대조
-├── make_synthetic.py         합성 이벤트 생성 (Wazuh 에이전트 형식, 역슬래시 두 번)
+├── make_synthetic.py         합성 이벤트 생성 (Wazuh 매니저가 디코딩한 형식 — wazuh_format.py)
+├── wazuh_format.py           매니저 디코더(winevtchannel.c) 재현: \\ · \" 이스케이프, severityValue, '-' 제거
+├── wazuh_tree_sim.py         기본 룰 4,481개 + 우리 룰로 Wazuh 룰 트리를 다시 만들어 '실제로 어느 룰이 알림을 내나' 확인
+├── known_overlaps.json       기본 룰에 지는 것을 알고 둔 경우와 이유
 ├── extract_real.py           archives.json → tests/<룰>/tp_real_NN.jsonl
 ├── fetch_public_evtx.py      공개 evtx → tests/<룰>/tp_pub_NN.jsonl (manifest 대로, `scan` 으로 내용 확인)
 ├── public_evtx_manifest.json 어떤 공개 로그를 어떤 룰의 시험으로 쓰는지 (이벤트 원문은 레포에 없음)
@@ -75,7 +78,9 @@ CI: `.github/workflows/detection-ci.yml` 이 위 과정을 push 마다 돌린다
 
 - **`if_sid` 대신 `if_group`.** 4.9 에서 windows_eventchannel 이벤트에 `if_sid` 체인이 안 걸리는 걸 직접 겪고
   [wazuh/wazuh#36029](https://github.com/wazuh/wazuh/issues/36029) 로 보고했다. 그룹 이름은 v4.9.0 룰셋 원문에서 확인.
-- **경로 구분자는 `\\+`.** 에이전트가 eventdata 의 역슬래시를 두 번 써서 보낸다 (T1547 기록 05편). 한 번이든 두 번이든 맞게.
+- **경로 구분자는 `\\+`, 큰따옴표는 `\\?"`.** 매니저가 이벤트 XML 을 한 번 더 JSON 이스케이프해서 값의 `\` 는 `\\`, `"` 는 `\"` 가 된다
+  (`winevtchannel.c:134`, T1547 기록 05편에서 본 '역슬래시 두 번'의 실제 원인). 큰따옴표를 그대로 쓴 패턴 2개(100303 필터, 100304)가
+  이것 때문에 실제로 틀려 있었다 — 2026-12-21 수정, [TUNING_LOG](TUNING_LOG.md).
 - **`wazuh-logtest` 를 믿지 않는다.** logtest 는 windows_eventchannel 디코더를 타지 않아 Windows 룰은 판정이 안 나온다.
   그래서 3단계는 로컬 대조, 5단계는 실제 에이전트로 한다.
 - **알려진 위험:** 기본 Sysmon 룰(92xxx)도 같은 부모의 자식이다. 기본 룰이 먼저 걸리면 이 룰이 평가되지 않을 수 있다 — 5단계에서 확인할 항목.

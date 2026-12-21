@@ -55,8 +55,8 @@
   <rule id="100303" level="8">
     <if_group>sysmon_event_13</if_group>
     <field name="win.eventdata.targetObject" type="pcre2">(?i)\\+Software\\+(WOW6432Node\\+)?Microsoft\\+Windows\\+CurrentVersion\\+Run(Once)?\\+</field>
-    <field name="win.eventdata.details" type="pcre2">(?i)(\\+AppData\\+|\\+Temp\\+|\\+Users\\+Public\\+|\\+ProgramData\\+|powershell|cmd\.exe /c|mshta|\\+Windows\\+Tasks\\+|rundll32(\.exe)?"?\s+"?[^\\"\s]+\.dll)</field>
-    <field name="win.eventdata.details" type="pcre2" negate="yes">(?i)(\\+Microsoft\\+OneDrive\\+OneDrive\.exe" /background$|\\+AppData\\+Local\\+Microsoft\\+Teams\\+Update\.exe)</field>
+    <field name="win.eventdata.details" type="pcre2">(?i)(\\+AppData\\+|\\+Temp\\+|\\+Users\\+Public\\+|\\+ProgramData\\+|powershell|cmd\.exe /c|mshta|\\+Windows\\+Tasks\\+|rundll32(\.exe)?(\\?")?\s+(\\?")?[^\\"\s]+\.dll)</field>
+    <field name="win.eventdata.details" type="pcre2" negate="yes">(?i)(\\+Microsoft\\+OneDrive\\+OneDrive\.exe\\?" /background$|\\+AppData\\+Local\\+Microsoft\\+Teams\\+Update\.exe)</field>
     <description>Run key persistence: $(win.eventdata.targetObject) = $(win.eventdata.details)</description>
     <mitre><id>T1547.001</id></mitre>
     <group>sigma_T1547.001_run_key_persistence,</group>
@@ -66,7 +66,7 @@
   <rule id="100304" level="8">
     <if_group>sysmon_event1</if_group>
     <field name="win.eventdata.image" type="pcre2">(?i)\\+schtasks\.exe$</field>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?=.*/create)(?:(?=.*(powershell|cmd(\.exe)? /c|mshta|rundll32|\\+AppData\\+|\\+Temp\\+|\\+Users\\+Public\\+|/tr\s+"?[^\s"]*\\+(cmd|wscript|cscript|regsvr32)\.exe))|(?=.*/sc\s+(onlogon|onstart))(?=.*/ru\s+"?system"?))</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(?=.*/create)(?:(?=.*(powershell|cmd(\.exe)? /c|mshta|rundll32|\\+AppData\\+|\\+Temp\\+|\\+Users\\+Public\\+|/tr\s+(\\?")?[^\s"]*\\+(cmd|wscript|cscript|regsvr32)\.exe))|(?=.*/sc\s+(onlogon|onstart))(?=.*/ru\s+(\\?")?system))</field>
     <description>Scheduled task with suspicious action: $(win.eventdata.commandLine)</description>
     <mitre><id>T1053.005</id></mitre>
     <group>sigma_T1053.005_schtasks_suspicious_create,</group>

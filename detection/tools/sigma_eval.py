@@ -11,7 +11,7 @@ r"""Wazuh 로 들어온 Windows 이벤트에 Sigma 룰을 직접 적용하는 �
 입력: Wazuh 이벤트 JSON 한 줄 — archives.json · alerts.json 줄(data.win) 또는 에이전트 원본({"win": ...}).
 필드: win.eventdata.commandLine → CommandLine 처럼 첫 글자만 대문자로 바꾼다.
       win.system.eventID → EventID, channel → Channel, providerName → Provider_Name.
-주의: Wazuh 에이전트는 eventdata 값의 역슬래시를 두 번 쓴다 (C:\\\\Windows → 디코딩 후 C:\\Windows).
+주의: Wazuh 매니저는 값을 한 번 더 JSON 이스케이프한다 (\\ → \\\\, " → \\") — winevtchannel.c:134, wazuh_format.py.
       detection/T1547-persistence 에서 확인한 동작. 여기서는 \\ → \ 로 되돌린 뒤 비교한다.
 
   python sigma_eval.py scan <events.jsonl|archives.json> [--rules DIR]   # 룰별 발동 수 (기준선 오탐 측정)
@@ -28,6 +28,9 @@ from datetime import datetime
 
 import yaml
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from wazuh_format import raw_value  # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 RULES_DIR = os.path.normpath(os.path.join(HERE, "..", "rules", "sigma"))
 
@@ -39,6 +42,7 @@ CATEGORY = {
     "pipe_created": (SYSMON, {"17", "18"}),
 }
 SERVICE = {"security": "Security", "system": "System"}
+MODIFIERS = {"contains", "startswith", "endswith", "re", "all"}
 
 
 # ---------------------------------------------------------------- 이벤트
@@ -50,7 +54,7 @@ def normalize(raw):
     sysd, ed = win.get("system") or {}, win.get("eventdata") or {}
     ev = {}
     for k, v in ed.items():
-        ev[k[:1].upper() + k[1:]] = str(v).replace("\\\\", "\\")
+        ev[k[:1].upper() + k[1:]] = raw_value(v)        # Wazuh JSON-escapes values (\\ and \"); Sigma expects raw
     ev["EventID"] = str(sysd.get("eventID", ""))
     ev["Channel"] = sysd.get("channel", "")
     ev["Provider_Name"] = sysd.get("providerName", "")
@@ -80,6 +84,46 @@ class Rule:
         self.detection = doc.get("detection") or {}
         self.logsource = doc.get("logsource") or {}
 
+    def problems(self):
+        """이 판정기가 정확히 평가할 수 없는 부분 목록 (빈 목록이면 평가 가능).
+        지원하지 않는 기능을 조용히 무시하면 틀린 결과가 나오므로 (예: base64offset 를 무시하고 그냥 contains 로 비교) 먼저 걸러 낸다."""
+        out = []
+        if self.correlation:
+            if self.correlation.get("type") != "event_count":
+                out.append(f"correlation type '{self.correlation.get('type')}' (only event_count)")
+            return out
+        ls = self.logsource
+        if ls.get("product") not in (None, "windows"):
+            out.append(f"logsource product '{ls.get('product')}' (only windows)")
+        if ls.get("category") and ls["category"] not in CATEGORY:
+            out.append(f"logsource category '{ls['category']}' (supported: {', '.join(CATEGORY)})")
+        if ls.get("service") and ls["service"] not in SERVICE:
+            out.append(f"logsource service '{ls['service']}' (supported: {', '.join(SERVICE)})")
+        if not ls.get("category") and not ls.get("service"):
+            out.append("logsource has neither category nor service")
+        if "condition" not in self.detection:
+            out.append("detection has no condition")
+        for name, sel in self.detection.items():
+            if name == "condition":
+                continue
+            for item in (sel if isinstance(sel, list) else [sel]):
+                if not isinstance(item, dict):
+                    out.append(f"selection '{name}' is a keyword list (not supported)")
+                    continue
+                for key in item:
+                    bad = [m for m in key.split("|")[1:] if m not in MODIFIERS]
+                    if bad:
+                        out.append(f"modifier(s) {', '.join(bad)} in '{key}'")
+        if not out and not isinstance(self.detection["condition"], str):
+            out.append("condition is a list (only a single condition string)")
+        if not out:
+            try:                                    # 조건식 문법을 빈 이벤트로 한 번 해석해 본다
+                sels = {k: v for k, v in self.detection.items() if k != "condition"}
+                _Cond(self.detection["condition"], sels, {}).parse()
+            except Exception as e:                  # noqa: BLE001 — 어떤 해석 실패든 '평가 불가'로 보고
+                out.append(f"condition '{self.detection['condition']}' not supported ({type(e).__name__}: {e})")
+        return out
+
     # logsource 가 이 이벤트를 다루는가
     def covers(self, ev):
         cat, svc = self.logsource.get("category"), self.logsource.get("service")
@@ -98,6 +142,8 @@ class Rule:
 
 
 def _cmp(mods, want, got):
+    if want is None:                               # Sigma `Field: null` = 필드가 없거나 비어 있음
+        return got is None or str(got) == ""
     if got is None:
         return False
     want, got = str(want), str(got)

@@ -2,7 +2,8 @@
 """합성(synthetic) 테스트 이벤트 생성기 — 실제 공격으로 만든 로그가 아니다.
 
 모양은 Wazuh 4.9 에이전트가 보내는 Windows 이벤트(archives.json 의 win.*)를 따른다.
-  · eventdata 값의 역슬래시를 두 번 쓴다 (실제 에이전트 동작, detection/T1547-persistence/05 에서 확인)
+  · 값은 Wazuh 매니저가 디코딩한 모양 그대로 (wazuh_format.py): 역슬래시 \\ 와 큰따옴표 \" 가 JSON 이스케이프되고,
+    severityValue · level · keywords 가 붙는다 (winevtchannel.c:134, 실제 알림으로 확인 — test_wazuh_format.py)
   · 필드 이름은 Sysmon/Security 스키마의 lowerCamelCase (commandLine, targetObject …)
 
 파일 이름 규칙 (tests/<룰 파일 이름>/):
@@ -17,6 +18,8 @@ import json
 import os
 from datetime import datetime, timedelta
 
+from wazuh_format import win_event
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 TESTS = os.path.normpath(os.path.join(HERE, "..", "rules", "tests"))
 HOST, DC = "WIN10-LAB", "DC01.lab.local"
@@ -25,17 +28,21 @@ SYSMON = ("Microsoft-Windows-Sysmon", "Microsoft-Windows-Sysmon/Operational")
 _seq = [1000]
 
 
-def _esc(v):
-    return str(v).replace("\\", "\\\\")
+AUDIT_KW = {4625: "0x8010000000000000"}            # audit failure; other Security events here are audit success
 
 
 def event(provider, channel, eid, data, t=None, computer=HOST):
+    """Build the win.* object exactly as a Wazuh 4.9 manager decodes it (wazuh_format.py: severityValue,
+    JSON-escaped values — backslashes AND double quotes —, '-' values dropped)."""
     _seq[0] += 1
     t = t or T0 + timedelta(seconds=_seq[0])
-    return {"win": {
-        "system": {"providerName": provider, "eventID": str(eid), "channel": channel, "computer": computer,
-                   "systemTime": t.strftime("%Y-%m-%dT%H:%M:%S.0000000Z"), "eventRecordID": str(_seq[0])},
-        "eventdata": {k: _esc(v) for k, v in data.items()}}}
+    if channel == "Security":
+        level, keywords = "0", AUDIT_KW.get(eid, "0x8020000000000000")
+    else:
+        level, keywords = "4", "0x8000000000000000"
+    return win_event({"providerName": provider, "eventID": str(eid), "version": "0", "level": level, "task": "0",
+                      "opcode": "0", "keywords": keywords, "systemTime": t.strftime("%Y-%m-%dT%H:%M:%S.0000000Z"),
+                      "eventRecordID": str(_seq[0]), "channel": channel, "computer": computer}, data)
 
 
 def proc(image, cmd, parent=r"C:\Windows\explorer.exe", user=r"WIN10-LAB\user"):
@@ -97,7 +104,9 @@ CASES = {
     },
     "T1547.001_run_key_persistence": {
         "tp": [[regset(HKU + r"\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\Updater", r"C:\Users\user\AppData\Roaming\upd.exe")],
-               [regset(r"HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\RunOnce\x", "powershell -w hidden -f C:\\Users\\Public\\a.ps1")]],
+               [regset(r"HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\RunOnce\x", "powershell -w hidden -f C:\\Users\\Public\\a.ps1")],
+               # regression: Wazuh sees the quote as \" — only selection_rundll can catch this one (no user-writable path)
+               [regset(HKU + r"\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\Svc", r'"C:\Windows\System32\rundll32.exe" payload.dll,Start')]],
         "tn": [[regset(HKU + r"\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\OneDrive",
                        r'"C:\Users\user\AppData\Local\Microsoft\OneDrive\OneDrive.exe" /background')],       # OneDrive 필터
                [regset(r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\SecurityHealth",
@@ -105,7 +114,9 @@ CASES = {
     },
     "T1053.005_schtasks_suspicious_create": {
         "tp": [[proc(SYS32 + "schtasks.exe", r'schtasks /create /sc minute /mo 5 /tn "Upd" /tr "powershell -w hidden -f C:\Users\Public\u.ps1"')],
-               [proc(SYS32 + "schtasks.exe", r'schtasks.exe /create /sc onlogon /tn x /tr C:\Users\user\AppData\Local\Temp\x.exe')]],
+               [proc(SYS32 + "schtasks.exe", r'schtasks.exe /create /sc onlogon /tn x /tr C:\Users\user\AppData\Local\Temp\x.exe')],
+               # regression: quoted /ru "SYSTEM" reaches Wazuh as /ru \"SYSTEM\" — only selection_action_system can catch it
+               [proc(SYS32 + "schtasks.exe", r'schtasks /create /tn "Updater" /tr "C:\Windows\System32\calc.exe" /sc onlogon /ru "SYSTEM"')]],
         "tn": [[proc(SYS32 + "schtasks.exe", r'schtasks /create /sc daily /tn "Backup" /tr "C:\Program Files\Veeam\backup.exe"')],
                [proc(SYS32 + "schtasks.exe", "schtasks /query /fo LIST")]],
     },

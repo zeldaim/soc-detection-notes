@@ -36,41 +36,33 @@ Judged by the Python Sigma evaluator, not by a Wazuh manager.
 <a id="exp-02"></a>
 ## EXP-02 · Does a custom rule lose to a stock *sibling* rule?
 
-**Status:** 🔬 open — needs someone with Wazuh 4.9 + a Windows/Sysmon agent
-**Needs:** Wazuh 4.9.x manager (Docker single-node is fine), Windows VM with Sysmon + Wazuh agent
+**Status:** ✅ answered from the Wazuh source + checked for every rule by `tools/wazuh_tree_sim.py` (runs in CI). Live confirmation still welcome.
 
-**Background.** In Wazuh's rule tree, once a parent matches, its children are tried in load order and the **first matching child wins**;
-one event → at most one alert. Stock rules (`ruleset/rules/`) load before custom ones (`etc/rules/`).
-Two rules in this repo watch exactly the same registry keys as stock rules under the same parent group `sysmon_event_13`:
+**Correction (2026-12-21).** The first version of this experiment claimed *"stock rules are tried before custom ones, so 100303 never
+gets evaluated under 92300"*. That was **wrong** and was published before reading the source. What v4.9.0 actually does:
 
-| This repo | Watches | Stock sibling (v4.9.0 `0860-sysmon_id_13.xml`) |
+| Step | Behaviour | Source |
 |---|---|---|
-| 100303 T1547.001 | `...\CurrentVersion\Run\` | **92300** (level 0) → 92301/92302/92303 |
-| 100317 T1548.002 | `Classes\ms-settings\shell\open\command\` | **92304** (level 6) |
+| attach | `if_group g` → child of **every** rule whose group string contains `g` (case-insensitive **substring**) | `rules_list.c` `_AddtoRule`, `os_regex_match.c` `OS_WordMatch` |
+| order | a new child is inserted **before the first sibling with a lower level**; equal level → load order (stock first) | `rules_list.c:227` `_OS_AddRule` |
+| evaluate | children tried in that order, **first match wins**, one alert per event | `rules.c:3114` `OS_CheckIfRuleMatch` |
 
-**Hypothesis.** For a `reg add ...\Run` event, 92300 matches first, the engine descends into 92302 (*"modified using reg.exe"*, level 6)
-and **100303 is never evaluated**. From the console this looks identical to "100303 did not match".
-Suggested by a comment on [wazuh/wazuh#38098](https://github.com/wazuh/wazuh/issues/38098); not yet verified.
-`wazuh_parity.py` evaluates each rule alone, so it **cannot** detect this.
+So a custom rule loses only to a sibling with a **higher or equal** level. 100303 (L8) sits *before* 92300 (L0) and 100317 (L12)
+before 92304 (L6) — the original hypothesis is rejected for both.
 
-**Steps**
-1. Load `rules/wazuh/0910-attack_detection_rules.xml` into `/var/ossec/etc/rules/`, enable `<logall_json>yes</logall_json>`, restart.
-2. **A — overlapping key:** on the agent, `reg add HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v ZEN /d C:\Users\Public\zen.exe /f`
-3. **B — non-overlapping key:** temporarily add a test rule identical to 100303 but matching `\\+Software\\+ZENTEST\\+Run\\+`, then
-   `reg add HKCU\Software\ZENTEST\Run /v ZEN /d C:\Users\Public\zen.exe /f`
-4. For each: `grep ZEN /var/ossec/logs/alerts/alerts.json | grep -o '"rule":{[^}]*"id":"[0-9]*"'` and confirm the event is in `archives.json`.
-5. Clean up: `reg delete ... /v ZEN /f`.
+**What the simulation found instead** (all 4,481 stock rules + ours, every test event, values as the manager decodes them):
 
-**Interpretation**
-
-| A fires | B fires | Conclusion |
+| Finding | Effect | Status |
 |---|---|---|
-| 92302 (not 100303) | test rule ✅ | **sibling competition confirmed** — chain works, ordering is the problem |
-| nothing | nothing | the chain itself is broken → EXP-03 |
-| 100303 ✅ | ✅ | hypothesis rejected — custom rules are evaluated despite stock siblings |
+| 100301 (L12) vs stock **92900** (L12, `0945-sysmon_id_10.xml`, lsass `GrantedAccess 0x1010\|0x40`) — equal level, stock loads first | classic mimikatz `sekurlsa` (0x1010) alerts as 92900, **100301 never appears**; detection itself not lost | documented in `tools/known_overlaps.json` |
+| 100304 missed a real public attack (`schtasks … /ru "System"`) and 100303 fired on the OneDrive filter case | Wazuh sees `"` as **`\"`** (the manager JSON-escapes the event XML again, `winevtchannel.c:134`), patterns expected a bare `"` | **fixed**, regression tests `tp_syn_03` added |
+| Test events lacked `severityValue`, `level`, `keywords` and kept `-` values | stock parent 61600 (`severityValue ^INFORMATION$`) never matched → no test could reach any Sysmon rule in a real tree | **fixed**: `tools/wazuh_format.py` reproduces the decoder; pinned to a real alert by `test_wazuh_format.py` |
 
-**Candidate fixes to compare afterwards:** chain under the stock rule (`<if_sid>92300</if_sid>`), redefine the stock rule with
-`overwrite="yes"`, or use the stock alert as parent (`<if_sid>92302</if_sid>` — but that misses non-reg.exe writers such as PowerShell `Set-ItemProperty`).
+**Reproduce:** `cd detection/tools && python wazuh_tree_sim.py` (downloads the v4.9.0 ruleset once). To see that it catches
+competition, set 100317 to `level="3"`: the run fails with *"our 100317 (L3) matches, but 92306 (L12) alerts"*.
+
+**Live check (optional, Wazuh 4.9 + Windows VM):** `reg add HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v ZEN /d C:\Users\Public\zen.exe /f`
+→ expected alert **100303**, not 92302. Then `mimikatz "sekurlsa::logonpasswords"` → expected **92900**, not 100301.
 
 ---
 
@@ -78,14 +70,14 @@ Suggested by a comment on [wazuh/wazuh#38098](https://github.com/wazuh/wazuh/iss
 ## EXP-03 · Do `if_sid` children of level-0 parents fail in live analysisd?
 
 **Status:** 🔬 reported upstream — [wazuh/wazuh#35707](https://github.com/wazuh/wazuh/issues/35707), [#36029](https://github.com/wazuh/wazuh/issues/36029), related [#38098](https://github.com/wazuh/wazuh/issues/38098)
-**Needs:** same as EXP-02
+**Needs:** Wazuh 4.9.x manager (Docker single-node is fine), Windows VM with Sysmon + Wazuh agent
 
 **Observed (Sysmon EventID 10, 4.9.0):** a custom rule with `<if_sid>61612</if_sid>` → 0 alerts live; same rule with
 `<if_group>sysmon_event_10</if_group>` → fires; `wazuh-logtest` reports "Alert to be generated" for **both**.
 A commenter on #36029 found that raising the level-0 parent 61612 to level 1 makes `if_sid` work. #38098 reports EventID 13 and 11 fail even with `if_group`.
 
 **Steps**
-1. Custom rule A: `<if_sid>61615</if_sid>` (Sysmon 13), rule B: `<if_group>sysmon_event_13</if_group>`, both on a key **no stock rule watches** (avoid EXP-02).
+1. Custom rule A: `<if_sid>61615</if_sid>` (Sysmon 13), rule B: `<if_group>sysmon_event_13</if_group>`, both on a key **no stock rule watches** and at a level above every stock sibling (so EXP-02 ordering cannot interfere — check with `tools/wazuh_tree_sim.py`).
 2. Trigger once, check `alerts.json`.
 3. Redefine 61600 and 61615 in `etc/rules/` with `overwrite="yes"` and `level="1"`, restart, trigger again.
 4. Repeat on the latest Wazuh release.

@@ -1,0 +1,8 @@
+[
+ {
+  "ours": 100301,
+  "wins": 92900,
+  "why": "Stock 92900 (0945-sysmon_id_10.xml, level 12) covers lsass access with GrantedAccess 0x1010|0x40 and loads before us at the same level, so for classic mimikatz sekurlsa (0x1010) the alert is 92900, not 100301. Detection is not lost, but anything keyed on 100301 / sigma_T1003.001 group misses it. Kept on purpose: raising 100301 to 13 would hide the stock rule's description. Revisit if dashboards key on our IDs.",
+  "found": "2026-12-21 wazuh_tree_sim.py"
+ }
+]

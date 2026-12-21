@@ -35,19 +35,33 @@ def _txt(v):
 
 
 def to_wazuh(rec):
+    """evtx record → the win.* object a Wazuh 4.9 manager produces (rules see these values). See wazuh_format.py."""
+    from wazuh_format import win_event
     ev = rec.get("Event", {})
     s, ed = ev.get("System", {}), ev.get("EventData") or {}
     prov = (s.get("Provider") or {}).get("#attributes", {})
     tc = (s.get("TimeCreated") or {}).get("#attributes", {})
-    system = {"providerName": prov.get("Name", ""), "eventID": _txt(s.get("EventID")), "channel": _txt(s.get("Channel")),
-              "computer": _txt(s.get("Computer")), "systemTime": tc.get("SystemTime", ""), "eventRecordID": _txt(s.get("EventRecordID"))}
-    data = {}
+    ex = (s.get("Execution") or {}).get("#attributes", {})
+    system = {"providerName": prov.get("Name", ""), "providerGuid": prov.get("Guid", ""),
+              "eventSourceName": prov.get("EventSourceName", ""),
+              "eventID": _txt(s.get("EventID")), "version": _txt(s.get("Version")), "level": _txt(s.get("Level")),
+              "task": _txt(s.get("Task")), "opcode": _txt(s.get("Opcode")), "keywords": _txt(s.get("Keywords")),
+              "systemTime": tc.get("SystemTime", ""), "eventRecordID": _txt(s.get("EventRecordID")),
+              "processID": _txt(ex.get("ProcessID")), "threadID": _txt(ex.get("ThreadID")),
+              "channel": _txt(s.get("Channel")), "computer": _txt(s.get("Computer"))}
+    data, unnamed = {}, []
     if isinstance(ed, dict):
         for k, v in ed.items():
-            if k.startswith("#") or k == "Data":
+            if k.startswith("#"):
                 continue
-            data[k[:1].lower() + k[1:]] = _txt(v).replace("\\", "\\\\")
-    return {"win": {"system": system, "eventdata": data}}
+            if k == "Data":                                  # <Data> without Name → joined into eventdata.data
+                vals = v.get("#text", v) if isinstance(v, dict) else v
+                unnamed += [str(x) for x in (vals if isinstance(vals, list) else [vals]) if x not in (None, "")]
+                continue
+            data[k] = _txt(v)
+    if unnamed:
+        data["data"] = ", ".join(unnamed)
+    return win_event(system, data)
 
 
 def records(path):
