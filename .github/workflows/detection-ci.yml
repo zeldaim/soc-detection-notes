@@ -47,6 +47,8 @@ jobs:
           set +e; python hunt.py ../rules/tests --max 0 > hunt.out; code=$?; set -e
           cat hunt.out
           test "$code" -eq 1 && grep -q "18 rules · 18 fired" hunt.out
+      - name: Embedding experiment — obfuscation transforms still match what ran on Windows (no model needed)
+        run: pip install numpy && cd detection/embeddings && python test_transforms.py
 
   public-real-logs:
     # 타인의 공개 실로그(EVTX-ATTACK-SAMPLES)로 다시 만든 시험. 외부 저장소가 내려가도 CI 전체가 깨지지 않게 실패를 허용한다.

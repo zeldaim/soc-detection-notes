@@ -101,3 +101,33 @@ The full 6-part investigation that led here (Korean): [T1547-persistence/](T1547
 4. Report per rule: count and the benign program responsible — **do not attach raw logs** (they contain user names, hostnames, SIDs).
 
 Every hit is a candidate false positive; the fix goes into [TUNING_LOG.md](rules/TUNING_LOG.md) with a `tn_real` test so it stays fixed.
+
+---
+
+<a id="exp-05"></a>
+## EXP-05 · Do text embeddings help a SOC on these events?
+
+**Status:** ✅ measured on this repo's data (2026-12-21) — tool and full numbers in [`embeddings/`](embeddings/README.md).
+
+**Hypothesis (the common claim):** embeddings help with ① threat-intel search ② alert grouping ③ anomaly detection
+④ catching obfuscated variants that regex rules miss.
+
+**Steps:** `pip install -r detection/embeddings/requirements.txt` → `cd detection/embeddings` →
+`python embed_lab.py collect-baseline` (Windows) → `python embed_lab.py all`. Three local models (bge-small, bge-base, MiniLM)
+against TF-IDF and the 18 rules.
+
+**Result:**
+
+| Claim | Outcome |
+|---|---|
+| ① search event → ATT&CK technique (706) | partly: TF-IDF wins hit@1 (39% vs 34%); embeddings win "5 candidate families" (76% vs 57%) |
+| ② grouping without mixing techniques | small gain: 83 → 49 groups vs 55 for TF-IDF |
+| ③ anomaly detection | rejected as an alert source: AUC 0.80 but 11% detected at 1% false positives |
+| ④ obfuscated variants | rejected: at a realistic threshold, rules OR embedding = rules alone |
+
+**What it found instead:** four rule gaps, each confirmed by running the command on Windows 11 (PowerShell 5.1 and 7) with
+a harmless payload — 11 of 15 working `-EncodedCommand` prefixes, en-dash switches (0%), renamed binaries (no rule uses
+`OriginalFileName`), double spaces in `Add-MpPreference`. See the [gap table](embeddings/README.md#results-in-one-table-2026-12-21).
+
+**Help wanted:** your own benign baseline (`collect-baseline` as admin, or a Sysmon EID 1 export) — the current one is one
+workstation's process snapshot; a security-tuned embedding model.

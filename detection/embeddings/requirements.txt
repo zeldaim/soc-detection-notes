@@ -1,0 +1,6 @@
+# embed_lab.py only — kept out of the repo-wide requirements.txt so CI stays light.
+# Everything runs locally (ONNX); no event text is sent anywhere.
+fastembed>=0.4
+scikit-learn>=1.4
+numpy>=1.24
+pyyaml>=6

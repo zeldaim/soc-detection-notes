@@ -90,6 +90,7 @@ optimistic because the fixes were made on the same corpus — this is stated, no
 | EXP-02 | Does a custom Wazuh rule lose to a **stock sibling rule**? | Python only | ✅ answered from source + simulated in CI — my first hypothesis was wrong, [correction](detection/EXPERIMENTS.md#exp-02) |
 | EXP-03 | Do `if_sid` children of **level-0 parents** fail in live `analysisd` (but pass `wazuh-logtest`)? | Wazuh 4.9 + Windows VM | 🔬 reported upstream ([#36029](https://github.com/wazuh/wazuh/issues/36029), [#35707](https://github.com/wazuh/wazuh/issues/35707)) |
 | EXP-04 | False-positive rate on a normal workday | 24h of benign logs | 🔬 open — help wanted |
+| EXP-05 | Do **text embeddings** help (search · grouping · anomaly · obfuscated variants)? | Python, CPU | ✅ [measured](detection/embeddings/README.md): little — but the variant test found 4 rule gaps |
 
 ## Contributing
 
@@ -107,6 +108,7 @@ detection/
 ├── rules/sigma/        18 Sigma rules (+1 correlation base rule)
 ├── rules/wazuh/        same rules as Wazuh 4.9 XML
 ├── rules/tests/        tp/tn events per rule (format: rules/tests/README.md)
+├── embeddings/         embed_lab.py — embeddings vs TF-IDF vs rules, measured (EXP-05)
 ├── tools/              hunt.py · run_tests.py · wazuh_parity.py · wazuh_tree_sim.py · wazuh_format.py · corpus_*.py · fetch_public_evtx.py
 ├── EXPERIMENTS.md      reproducible experiments
 └── T1547-persistence/  6-part investigation that ended in two upstream Wazuh issues (Korean)

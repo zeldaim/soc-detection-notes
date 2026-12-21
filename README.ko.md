@@ -18,7 +18,7 @@ Wazuh SIEM 기반 홈 SOC 랩에서 직접 구현한 **탐지 룰**과 운영 �
 | T1046 Network Service Discovery | iptables PORTSCAN 로그 → `/var/log/secure` 파이프라인, 커스텀 룰 100004, Kali Nmap 스캔 실탐지 | [T1046-nmap-portscan.md](detection/T1046-nmap-portscan.md) |
 
 **바로 써 보기:** `pip install -r requirements.txt` 후 `python detection/tools/hunt.py <내 .evtx 또는 archives.json>` — 룰 18개를 SIEM 없이 내 로그에 돌린다.
-재현 가능한 실험(공개 실로그 검증, Wazuh 룰 트리 시뮬레이션 — 처음 세운 "형제 룰 경쟁" 가설은 소스로 기각, 대신 큰따옴표 이스케이프 버그 2건 발견, 레벨 0 부모 체인, 오탐 기준선): [detection/EXPERIMENTS.md](detection/EXPERIMENTS.md) · 기여 방법: [CONTRIBUTING.md](CONTRIBUTING.md)
+재현 가능한 실험(공개 실로그 검증, Wazuh 룰 트리 시뮬레이션 — 처음 세운 "형제 룰 경쟁" 가설은 소스로 기각, 대신 큰따옴표 이스케이프 버그 2건 발견, 레벨 0 부모 체인, 오탐 기준선, 임베딩이 실제로 도움이 되는지 측정 — EXP-05): [detection/EXPERIMENTS.md](detection/EXPERIMENTS.md) · 기여 방법: [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## 장애 대응 (troubleshooting/)
 
