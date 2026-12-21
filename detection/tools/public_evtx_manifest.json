@@ -216,6 +216,28 @@
     "10"
    ],
    "known_miss": true
+  },
+  {
+   "rule": "T1036.003_renamed_system_binary",
+   "evtx": "Execution/sysmon_zipexec.evtx",
+   "kind": "tp",
+   "max": 5,
+   "event_ids": [
+    "1"
+   ],
+   "note": "cmd.exe 를 i.exe 로 이름 바꿔 zip 안에서 실행 — 새 룰이 울림 (2026-12-21 corpus diff)",
+   "contains": "temp3_lync.zip\\i.exe"
+  },
+  {
+   "rule": "T1036.003_renamed_system_binary",
+   "evtx": "Privilege Escalation/privesc_unquoted_svc_sysmon_1_11.evtx",
+   "kind": "tp",
+   "max": 5,
+   "event_ids": [
+    "1"
+   ],
+   "note": "따옴표 없는 서비스 경로 권한 상승: cmd.exe 사본을 C:\\program.exe 로 둠 — 새 룰이 울림 (2026-12-21 corpus diff)",
+   "contains": "c:\\program.exe"
   }
  ]
 }

@@ -1,6 +1,6 @@
 # ATT&CK 탐지 룰 — Sigma 원본 · Wazuh 변환 · 테스트
 
-Windows(Sysmon + Security/System 로그) 대상 탐지 룰 18개. **Sigma 가 원본**이고, Wazuh 4.9 룰은 그걸 옮긴 것이다.
+Windows(Sysmon + Security/System 로그) 대상 탐지 룰 19개. **Sigma 가 원본**이고, Wazuh 4.9 룰은 그걸 옮긴 것이다.
 ATT&CK 은 **v20.1** 기준이다. v20 에서 Defense Evasion 이 Stealth(TA0005)와 Defense Impairment(TA0112)로 나뉘었고,
 T1070.001 은 T1685.005, T1562.001 은 T1685 로 바뀌었다. Wazuh `<mitre>` 는 Wazuh 의 ATT&CK DB 가 아직 옛 ID 라서 옛 ID 를 쓴다.
 
@@ -22,7 +22,7 @@ tools/
 ├── extract_real.py           archives.json → tests/<룰>/tp_real_NN.jsonl
 ├── fetch_public_evtx.py      공개 evtx → tests/<룰>/tp_pub_NN.jsonl (manifest 대로, `scan` 으로 내용 확인)
 ├── public_evtx_manifest.json 어떤 공개 로그를 어떤 룰의 시험으로 쓰는지 (이벤트 원문은 레포에 없음)
-├── corpus_scan.py            공개 코퍼스 전체에 룰 18개를 돌려 걸린 파일을 본다
+├── corpus_scan.py            공개 코퍼스 전체에 룰 19개를 돌려 걸린 파일을 본다
 ├── corpus_fn.py · corpus_diag.py   룰이 놓친 공격 로그 찾기 · 놓친 이유를 룰 조건과 나란히 보기
 └── REAL_LOG_RUNBOOK.md       랩에서 실로그 만드는 절차 + 실환경 Wazuh 확인
 ```
@@ -34,9 +34,9 @@ tools/
 | 1. `sigma check` | 문법 · ATT&CK 태그 유효 | ✅ 오류 0, 이슈 0 |
 | 2. 합성 tp/tn | 룰 논리가 의도대로 쓰였다 (필터 포함) | ✅ 56개 파일 통과 — [TEST_RESULTS.md](TEST_RESULTS.md) |
 | 3. Sigma ↔ Wazuh 대조 | XML 로 옮기며 생긴 실수가 없다 | ✅ 불일치 0 |
-| 4a. **타인의 공개 실로그** tp | 실제 공격 도구가 남긴 로그를 잡는다 (내 랩이 아님) | 🟡 룰 12/18 이 공개 실제 공격 로그에서 울림 · 6/18 은 코퍼스에 해당 공격이 없어 평가 못 함 — [아래](#공개-실로그-검증-2026-12-21) |
-| 4b. 내 랩 실로그 tp | 내 환경(Sysmon + 에이전트)에서 재현한 로그를 잡는다 | ⏳ 0/18 — [REAL_LOG_RUNBOOK.md](../tools/REAL_LOG_RUNBOOK.md) (관리자 권한 · Sysmon · 에이전트 필요) |
-| 5. 실환경 Wazuh 발동 | 에이전트 → 매니저 → alerts.json 까지 | ⏳ 0/18 |
+| 4a. **타인의 공개 실로그** tp | 실제 공격 도구가 남긴 로그를 잡는다 (내 랩이 아님) | 🟡 룰 13/19 가 공개 실제 공격 로그에서 울림 · 6/19 는 코퍼스에 해당 공격이 없어 평가 못 함 — [아래](#공개-실로그-검증-2026-12-21) |
+| 4b. 내 랩 실로그 tp | 내 환경(Sysmon + 에이전트)에서 재현한 로그를 잡는다 | ⏳ 0/19 — [REAL_LOG_RUNBOOK.md](../tools/REAL_LOG_RUNBOOK.md) (관리자 권한 · Sysmon · 에이전트 필요) |
+| 5. 실환경 Wazuh 발동 | 에이전트 → 매니저 → alerts.json 까지 | ⏳ 0/19 |
 | 6. 정상 기준선 오탐 | 평소 로그에서 얼마나 울리나 | ⏳ 미측정 — 공개 코퍼스는 공격 로그뿐이라 오탐을 못 잰다. [TUNING_LOG.md](TUNING_LOG.md) |
 
 2·3 은 **내가 쓴 이벤트로 내가 쓴 룰을 시험한 것**이다. 4a 는 처음으로 **남이 만든 실제 공격 로그**에 돌린 것이지만, Sigma 판정기 기준이고 Wazuh 에이전트 → 매니저 경로는 거치지 않았다(5단계). 룰이 실환경에서 발동한다고 말할 수 있는 건 5 를 통과한 룰뿐이다.

@@ -4,5 +4,17 @@
   "wins": 92900,
   "why": "Stock 92900 (0945-sysmon_id_10.xml, level 12) covers lsass access with GrantedAccess 0x1010|0x40 and loads before us at the same level, so for classic mimikatz sekurlsa (0x1010) the alert is 92900, not 100301. Detection is not lost, but anything keyed on 100301 / sigma_T1003.001 group misses it. Kept on purpose: raising 100301 to 13 would hide the stock rule's description. Revisit if dashboards key on our IDs.",
   "found": "2026-12-21 wazuh_tree_sim.py"
+ },
+ {
+  "ours": 100312,
+  "wins": 92075,
+  "why": "Stock 92075 (0800-sysmon_id_1.xml, level 12) matches originalFileName certutil.exe + '-urlcache … .dll|.exe' and loads before us at the same level, so `certutil -urlcache -f http://… x.exe` alerts as 92075. Only that subset overlaps: 100312 also covers -verifyctl and any URL target. Became visible on 2026-12-21 when synthetic events got the OriginalFileName that real Sysmon always logs — so this overlap was there in production all along. Kept: detection is not lost.",
+  "found": "2026-12-21 wazuh_tree_sim.py"
+ },
+ {
+  "ours": 100319,
+  "wins": 61638,
+  "why": "Stock 61638 (0595-win-sysmon_rules.xml, level 12) fires on an image named dllhost.exe and loads first, so a system binary renamed to dllhost.exe alerts as 61638, not 100319. Other names alert as 100319. Kept: the stock alert already flags the process.",
+  "found": "2026-12-21 wazuh_tree_sim.py"
  }
 ]

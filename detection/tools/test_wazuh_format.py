@@ -67,6 +67,21 @@ def test_sigma_null_means_missing_or_empty():
     assert not r.match(ev)
 
 
+def test_windash_matches_pysigma_semantics():
+    """Sigma `windash`: a '-' or '/' starting a word may be - / en-dash / em-dash / horizontal bar (pySigma \\B[-/]\\b).
+    en-dash / '/' forms were checked to run on Windows 11 PowerShell 5.1 and 7 (detection/embeddings)."""
+    from sigma_eval import _cmp
+    m = ["contains", "windash"]
+    for got in ("powershell -enc x", "powershell /enc x", "powershell \u2013enc x", "powershell \u2014enc x", "powershell \u2015enc x"):
+        assert _cmp(m, " -enc ", got + " "), got
+    assert _cmp(m, "-param-name", "x \u2013param-name")           # only the word-start dash expands …
+    assert not _cmp(m, "-param-name", "x -param/name")              # … the inner one stays literal
+    assert not _cmp(m, "a-b", "xa/b")                               # a dash inside a word is not a switch
+    assert _cmp(["windash"], "-e", "-E") and not _cmp(["windash"], "-e", "x -e")   # exact match, case-insensitive
+    assert _rule({"title": "t", "logsource": {"product": "windows", "category": "process_creation"},
+                  "detection": {"s": {"CommandLine|contains|windash": " -enc "}, "condition": "s"}}).problems() == []
+
+
 if __name__ == "__main__":
     fails = 0
     for name, fn in sorted(globals().items()):

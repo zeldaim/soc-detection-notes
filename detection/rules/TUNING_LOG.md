@@ -59,6 +59,32 @@
   mimikatz `sekurlsa`(0x1010) 는 92900 으로 알림이 나고 100301 은 안 나온다. 탐지는 되므로 그대로 두고 `tools/known_overlaps.json` 에 기록.
 - 100303 · 100317 은 기본 형제 룰보다 레벨이 높아 **먼저** 검사된다. 처음 EXPERIMENTS 에 적은 "기본 룰에 진다"는 가설은 소스를 읽기 전에 쓴 **틀린 내용**이었다.
 
+## 변형 시험(EXP-05)으로 찾은 빈틈 4개 보강 (2026-12-21)
+
+**계기:** `detection/embeddings/embed_lab.py` 의 변형 시험. 모든 변형은 Windows 11 에서 무해한 명령(`Write-Output ok`)으로
+**실제로 실행되는지 먼저 확인**했다 (PowerShell 5.1 · 7). 실행 안 되는 변형(cmdlet 파라미터 앞 `/`)은 시험에서 뺐다.
+
+| 룰 | 빈틈 (수정 전 탐지율) | 원인 | 조치 | 회귀 시험 |
+|---|---|---|---|---|
+| 100300 T1059.001 | `-EncodedCommand` 축약 15개 중 11개 놓침 (21%) | 정규식이 `-e/-ec/-enc/-encodedcommand` 만 앎. `-en`, `-enco` … 도 실행됨(15개 전부 확인) | `e(c\|n(c(o(d(…)?)?)?)?)?` 모든 축약 | tp_syn_04 (`-en`), tp_syn_05 |
+| 100300 · 100314 | en-dash `–enc`, `–ExclusionPath` (0%) | ASCII `-` 만 봄 | `(?:-\|/\|–\|—\|―)` (Sigma windash 와 같은 5개). cmdlet 파라미터는 `/` 제외 | tp_syn_05, T1685 tp_syn_04 |
+| 100314 T1685 | `Add-MpPreference  -ExclusionPath` 공백 두 칸 (96%) | `contains` 가 공백 한 칸 고정 | `\s` + `.*` 정규식, `Set-MpPreference -Exclusion…` 도 포함, 파라미터 축약(`-ExclusionPa`) 허용 | T1685 tp_syn_03, tp_syn_05 |
+| (새 룰) 100319 T1036.003 | 이름 바꾼 실행 파일 (7%) — 19개 룰 모두 `OriginalFileName` 을 안 봄 | Wazuh 는 한 룰에서 두 필드를 OR 로 못 묶음 | 감시 도구 14개의 `OriginalFileName` 인데 `Image` 이름이 다르면 경보. 값은 이 PC 의 실제 파일에서 읽음 (**nltest → `nltestrk.exe`**) | tp_syn_01~03, tn 4개 |
+
+**확인한 것**
+- 수정 전 룰로 되돌리면 새 tp 5개가 `안 걸림` 으로 실패, 수정 후 0건 — 시험이 빈틈을 실제로 잡는다.
+- 공개 코퍼스 전체(278개 파일 · 37,364 이벤트)에서 수정 전후 룰을 이벤트 단위로 비교: T1059·T1685 변경으로 **달라진 이벤트 0건**(회귀·새 오탐 없음).
+  새 룰 100319 는 **2건 추가로 울림 — 둘 다 실제 공격**: `cmd.exe` 를 `i.exe` 로 바꿔 zip 안에서 실행(sysmon_zipexec), `cmd.exe` 사본을
+  `C:\program.exe` 로 둔 따옴표 없는 서비스 경로 권한 상승. 둘 다 공개 실로그 tp 로 등록 → 공개 실로그 시험 25/26, 룰 13/19.
+- `sigma_eval.py` 에 `windash` 수식어 추가(pySigma 와 같은 의미: 단어 앞 `-`/`/` 만 5가지로 확장). `hunt.py` 로 SigmaHQ 룰을 돌릴 때도 쓰인다.
+
+**룰 트리 시뮬레이션이 새로 보여 준 것** (`known_overlaps.json` 에 기록, 탐지는 유지)
+- 합성 이벤트에 실제 Sysmon 처럼 `OriginalFileName` 을 넣자 **100312(certutil)가 기본 92075 에 진다**는 것이 드러났다
+  (`-urlcache … .exe` 부분만, 같은 L12 라 기본 룰 먼저). 실환경에서는 처음부터 그랬을 것이다 — 시험 데이터가 현실과 달라 안 보였던 것.
+- 100319 는 이름을 `dllhost.exe` 로 바꾼 경우만 기본 61638 에 진다.
+
+**아직 안 본 것:** cmdlet 파라미터 별칭(`-drtm`), 환경 변수 경로, `^` 이스케이프(해당 tp 없음), 다른 감시 도구의 이름 바꾸기 조합(powershell → certutil.exe 같은 '다른 감시 이름'으로 바꾸기는 못 잡음 — 룰 falsepositives 에 적음).
+
 ## 설계 단계 필터 (검증 전)
 
 | 룰 | 필터 | 근거 | 위험 |

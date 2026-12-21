@@ -215,7 +215,9 @@ def exp_retrieval(models, data):
 def exp_cluster(models, data):
     from sklearn.cluster import AgglomerativeClustering
     from sklearn.metrics import adjusted_rand_score
-    tp = [d for d in data if d["kind"] == "tp"]
+    # T1036.003 test events are a renamed tool doing ANOTHER technique (T1003, T1059, T1087) — two true labels each.
+    # Grouping one with its other technique is not an error, so they are left out of this metric only.
+    tp = [d for d in data if d["kind"] == "tp" and d["technique"] != "T1036.003"]
     texts = [event_text(d["ev"]) for d in tp]
     labels = [d["technique"] for d in tp]
     out = []
@@ -463,12 +465,13 @@ def exp_variants(models, data, baseline, rules):
                 v = variant(d["ev"], t, rnd)
                 if v is not None:
                     var.append((i, t, v))
-    rule_hit = [byrule[tp[i]["stem"]].match(v) for i, _, v in var]
+    masq = byrule.get("T1036.003_renamed_system_binary")       # added after the first run found the rename gap
+    rule_hit = [byrule[tp[i]["stem"]].match(v) or bool(masq and masq.match(v)) for i, _, v in var]
     lib_t = [proc_text(d["ev"]) for d in tp]
     ben_t = [proc_text(e) for e in ben]
     var_t = [proc_text(v) for _, _, v in var]
     result = {"tp": len(tp), "benign": len(ben), "variants": len(var), "per_t": Counter(t for _, t, _ in var),
-              "n_base": n_base,
+              "n_base": n_base, "n_rules": len({r.stem for r in rules}),
               "rules": {}, "rows": [], "examples": []}
     for t in list(TRANSFORMS) + ["combo"]:
         idx = [k for k, (_, tt, _) in enumerate(var) if tt == t]
@@ -570,7 +573,8 @@ def report(res, models_used, baseline_n, dropped, kinds):
     if "cluster" in res:
         r = res["cluster"]
         L += ["## 2. Alert grouping — does a group ever mix techniques?", "",
-              f"{r['n']} attack events from {r['techniques']} techniques. Average-linkage clustering on cosine distance. "
+              f"{r['n']} attack events from {r['techniques']} techniques (T1036.003 left out: each of its events is also "
+              "another technique, so grouping it with that technique is not an error). Average-linkage clustering on cosine distance. "
               "A *mixed* group is the dangerous error: the analyst closes one incident and silently closes another technique with it.", "",
               "| Model | threshold | groups | ARI | mixed groups | example mix |", "|---|---|---|---|---|---|"]
         for name, sweep in r["rows"]:
@@ -608,7 +612,7 @@ def report(res, models_used, baseline_n, dropped, kinds):
             cols = list(TRANSFORMS) + ["combo"]
             L.append("| Detector | " + " | ".join(f"{c} (n={r['per_t'].get(c, 0)})" for c in cols) + " | all variants (detector rows: rules OR detector) |")
             L.append("|---|" + "---|" * (len(cols) + 1))
-            L.append("| **18 Sigma rules** | " + " | ".join(pct(r["rules"][c]) if c in r["rules"] else "–" for c in cols)
+            L.append(f"| **{r['n_rules']} Sigma rules** (source rule, or T1036.003 for a renamed binary) | " + " | ".join(pct(r["rules"][c]) if c in r["rules"] else "–" for c in cols)
                      + f" | {pct(r['rule_either_base'])} |")
             for name, thr, per, either in r["rows"]:
                 L.append(f"| {name} (sim > {thr:.2f}) | " + " | ".join(pct(per[c]) if c in per else "–" for c in cols)

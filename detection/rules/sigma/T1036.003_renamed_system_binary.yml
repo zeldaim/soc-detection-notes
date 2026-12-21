@@ -1,0 +1,24 @@
+title: Renamed Windows System Binary
+id: 5b0e6c1e-3f6d-4c1a-9a57-2f3b7e2d9c41
+status: experimental
+description: A Windows tool these rules watch (PowerShell, cmd, schtasks, certutil, mshta, rundll32, vssadmin, wmic, wbadmin, net, nltest, wevtutil) running under another file name. Rules that match on Image miss the renamed copy; Sysmon still logs the PE OriginalFileName. Added after the variant test in detection/embeddings found 0 of 19 rules used OriginalFileName.
+references:
+    - https://attack.mitre.org/techniques/T1036/003/
+author: YHC (zeldaim)
+date: 2026-12-21
+tags:
+    - attack.stealth
+    - attack.t1036.003
+logsource:
+    product: windows
+    category: process_creation
+detection:
+    selection:
+        OriginalFileName|re: '(?i)^(PowerShell\.EXE|pwsh\.dll|Cmd\.Exe|schtasks\.exe|CertUtil\.exe|MSHTA\.EXE|RUNDLL32\.EXE|VSSADMIN\.EXE|wmic\.exe|WBADMIN\.EXE|net\.exe|net1\.exe|nltestrk\.exe|wevtutil\.exe)(\.mui)?$'
+    filter_expected_name:
+        Image|re: '(?i)\\(powershell|pwsh|cmd|schtasks|certutil|mshta|rundll32|vssadmin|wmic|wbadmin|net1?|nltest|wevtutil)\.exe$'
+    condition: selection and not filter_expected_name
+falsepositives:
+    - Portable admin toolkits that ship renamed copies of system binaries
+    - The filter is name-level, not pair-level - a renamed copy that takes ANOTHER watched name (powershell.exe saved as certutil.exe) is not flagged, same as the Wazuh rule
+level: high

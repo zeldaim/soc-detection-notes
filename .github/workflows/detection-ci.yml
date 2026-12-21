@@ -46,7 +46,7 @@ jobs:
           cd detection/tools
           set +e; python hunt.py ../rules/tests --max 0 > hunt.out; code=$?; set -e
           cat hunt.out
-          test "$code" -eq 1 && grep -q "18 rules · 18 fired" hunt.out
+          test "$code" -eq 1 && grep -q "19 rules · 19 fired" hunt.out
       - name: Embedding experiment — obfuscation transforms still match what ran on Windows (no model needed)
         run: pip install numpy && cd detection/embeddings && python test_transforms.py
 

@@ -1,7 +1,7 @@
 title: PowerShell Encoded Command Execution
 id: 768565ee-cdcb-40ed-98fc-5defdda1c4f3
 status: experimental
-description: PowerShell launched with a Base64 encoded command line (-enc / -EncodedCommand). Common in loaders and post-exploitation frameworks to hide the real script.
+description: PowerShell launched with a Base64 encoded command line — any of the 15 forms PowerShell accepts (-e, -ec, -en … -EncodedCommand), with -, /, or a Unicode dash. Common in loaders and post-exploitation frameworks to hide the real script.
 references:
     - https://attack.mitre.org/techniques/T1059/001/
 author: YHC (zeldaim)
@@ -18,7 +18,7 @@ detection:
             - '\powershell.exe'
             - '\pwsh.exe'
     selection_cli:
-        CommandLine|re: '(?i)\s[-/]e(nc|ncodedcommand|c)?\s+[A-Za-z0-9+/=]{20,}'
+        CommandLine|re: '(?i)\s(?:-|/|–|—|―)e(c|n(c(o(d(e(d(c(o(m(m(a(n(d)?)?)?)?)?)?)?)?)?)?)?)?)?\s+[A-Za-z0-9+/=]{20,}'
     filter_sccm:
         ParentImage|endswith: '\CcmExec.exe'
     condition: selection_img and selection_cli and not filter_sccm

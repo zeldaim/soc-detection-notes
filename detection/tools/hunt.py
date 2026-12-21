@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the 18 ATT&CK Sigma rules in this repo against YOUR Windows logs — no SIEM, no Wazuh needed.
+"""Run the 19 ATT&CK Sigma rules in this repo against YOUR Windows logs — no SIEM, no Wazuh needed.
 
   python hunt.py Security.evtx Sysmon.evtx           # raw .evtx files (needs: pip install evtx)
   python hunt.py C:\\logs\\                          # every .evtx / .json / .jsonl under a folder
@@ -97,7 +97,7 @@ def main():
         pass
     ap = argparse.ArgumentParser(description="Run this repo's ATT&CK Sigma rules against Windows logs (.evtx or Wazuh JSON).")
     ap.add_argument("paths", nargs="+", help=".evtx / archives.json / .jsonl files or folders")
-    ap.add_argument("--rules", default=RULES_DIR, help="folder of Sigma rules (default: this repo's 18 rules)")
+    ap.add_argument("--rules", default=RULES_DIR, help="folder of Sigma rules (default: this repo's 19 rules)")
     ap.add_argument("--max", type=int, default=3, help="sample events to print per rule (default 3)")
     ap.add_argument("--json", action="store_true", help="print JSON instead of a table")
     a = ap.parse_args()

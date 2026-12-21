@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""공개 evtx 코퍼스 전체에 룰 18개를 돌려서 어떤 파일 · 이벤트에 어떤 룰이 걸리는지 본다 (EVTX-ATTACK-SAMPLES, 278개 파일).
+"""공개 evtx 코퍼스 전체에 룰 19개를 돌려서 어떤 파일 · 이벤트에 어떤 룰이 걸리는지 본다 (EVTX-ATTACK-SAMPLES, 278개 파일).
 
   python corpus_scan.py            # 결과: tools/.evtx_cache/corpus_hits.json + 표 출력
 파일 이름은 데이터셋 작성자가 붙인 공격 설명이다. 이름의 기법과 걸린 룰이 같으면 '실제 공격 로그를 잡은' 것, 다르면 검토 대상(오탐 또는 다른 기법의 겹침)이다.

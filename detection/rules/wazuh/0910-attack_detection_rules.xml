@@ -8,12 +8,14 @@
     (wazuh/wazuh#36029, detection/T1547-persistence). 그룹 이름은 v4.9.0 룰셋 원문에서 확인:
     sysmon_event1 · sysmon_event_10 · sysmon_event_13 · sysmon_event_17/18 ·
     adduser(60109) · win_group_changed(60144) · authentication_failed(60122) · authentication_success(60106).
-  · 경로 구분자는 \\+ 로 쓴다. 에이전트가 eventdata 의 역슬래시를 두 번 써서 보내기 때문 (C:\\Windows\\...).
+  · 경로 구분자는 \\+, 큰따옴표는 \\?" 로 쓴다. 매니저가 값을 한 번 더 JSON 이스케이프하기 때문 (winevtchannel.c:134).
+  · 스위치 앞 대시는 (?:-|/|–|—|―) 로 쓴다 (Sigma windash). (*UTF) 없이도 여러 바이트 문자를 바이트 열로 맞춘다.
   · Sigma 는 문자열 비교에서 대소문자를 무시하므로 pcre2 에 (?i) 를 붙인다.
 
   알려진 한계 (실환경에서 확인 필요)
-  · 기본 Sysmon 룰(0800-sysmon_id_1.xml 등의 92xxx)도 같은 부모의 자식이다. 기본 룰이 먼저 걸리면
-    이 룰은 평가되지 않을 수 있다 — 실제 에이전트 로그로 alerts.json 을 확인해야 한다.
+  · 기본 Sysmon 룰(92xxx)도 같은 부모의 자식이다. 형제는 레벨이 높은 순으로 평가된다(rules_list.c) —
+    같은 레벨이면 기본 룰이 먼저다. tools/wazuh_tree_sim.py 로 확인한다(100301 vs 92900 은 known_overlaps.json).
+    단 소스 기준 시뮬레이션이 실환경과 다른 보고가 있다(wazuh/wazuh#38132) — 실제 alerts.json 확인이 최종이다.
   · wazuh-logtest 는 windows_eventchannel 디코더를 타지 않는다 (05-detection-success.md). 그래서
     logtest 통과 ≠ 실환경 발동. detection/tools/REAL_LOG_RUNBOOK.md 3단계(실제 에이전트 이벤트)로 확인한다.
 -->
@@ -23,7 +25,7 @@
   <rule id="100300" level="12">
     <if_group>sysmon_event1</if_group>
     <field name="win.eventdata.image" type="pcre2">(?i)\\+(powershell|pwsh)\.exe$</field>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)\s[-/]e(nc|ncodedcommand|c)?\s+[A-Za-z0-9+/=]{20,}</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)\s(?:-|/|–|—|―)e(c|n(c(o(d(e(d(c(o(m(m(a(n(d)?)?)?)?)?)?)?)?)?)?)?)?)?\s+[A-Za-z0-9+/=]{20,}</field>
     <field name="win.eventdata.parentImage" type="pcre2" negate="yes">(?i)\\+CcmExec\.exe$</field>
     <description>PowerShell encoded command: $(win.eventdata.commandLine)</description>
     <mitre><id>T1059.001</id></mitre>
@@ -162,7 +164,7 @@
   <!-- T1685 (구 T1562.001) · sigma: T1685_defender_tampering -->
   <rule id="100314" level="12">
     <if_group>sysmon_event1</if_group>
-    <field name="win.eventdata.commandLine" type="pcre2">(?i)((?=.*Set-MpPreference)(?=.*-Disable)|Add-MpPreference -Exclusion(Path|Process|Extension))</field>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)(Set-MpPreference\b.*\s(?:-|–|—|―)Disable|(Add|Set)-MpPreference\b.*\s(?:-|–|—|―)Exclusion(Pa|Pr|Ex|Ip))</field>
     <description>Defender disabled or excluded: $(win.eventdata.commandLine)</description>
     <mitre><id>T1562.001</id></mitre>
     <group>sigma_T1685_defender_tampering,</group>
@@ -206,6 +208,16 @@
     <description>RC4 service ticket for $(win.eventdata.serviceName) requested by $(win.eventdata.targetUserName) — possible Kerberoasting</description>
     <mitre><id>T1558.003</id></mitre>
     <group>sigma_T1558.003_kerberoasting_rc4,</group>
+  </rule>
+
+  <!-- T1036.003 · sigma: T1036.003_renamed_system_binary -->
+  <rule id="100319" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.originalFileName" type="pcre2">(?i)^(PowerShell\.EXE|pwsh\.dll|Cmd\.Exe|schtasks\.exe|CertUtil\.exe|MSHTA\.EXE|RUNDLL32\.EXE|VSSADMIN\.EXE|wmic\.exe|WBADMIN\.EXE|net\.exe|net1\.exe|nltestrk\.exe|wevtutil\.exe)(\.mui)?$</field>
+    <field name="win.eventdata.image" type="pcre2" negate="yes">(?i)\\+(powershell|pwsh|cmd|schtasks|certutil|mshta|rundll32|vssadmin|wmic|wbadmin|net1?|nltest|wevtutil)\.exe$</field>
+    <description>Renamed system binary: $(win.eventdata.originalFileName) running as $(win.eventdata.image)</description>
+    <mitre><id>T1036.003</id></mitre>
+    <group>sigma_T1036.003_renamed_system_binary,</group>
   </rule>
 
 </group>

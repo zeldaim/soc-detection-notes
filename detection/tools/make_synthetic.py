@@ -45,9 +45,19 @@ def event(provider, channel, eid, data, t=None, computer=HOST):
                       "eventRecordID": str(_seq[0]), "channel": channel, "computer": computer}, data)
 
 
-def proc(image, cmd, parent=r"C:\Windows\explorer.exe", user=r"WIN10-LAB\user"):
-    return event(*SYSMON, 1, {"image": image, "commandLine": cmd, "parentImage": parent, "user": user,
-                              "integrityLevel": "Medium"})
+# Sysmon logs the PE OriginalFileName; values read from the binaries' version info on Windows 11 (nltest → nltestrk.exe)
+OFN = {"powershell.exe": "PowerShell.EXE", "pwsh.exe": "pwsh.dll", "cmd.exe": "Cmd.Exe", "schtasks.exe": "schtasks.exe",
+       "certutil.exe": "CertUtil.exe", "mshta.exe": "MSHTA.EXE", "rundll32.exe": "RUNDLL32.EXE", "vssadmin.exe": "VSSADMIN.EXE",
+       "wmic.exe": "wmic.exe", "wbadmin.exe": "WBADMIN.EXE", "net.exe": "net.exe", "net1.exe": "net1.exe",
+       "nltest.exe": "nltestrk.exe", "wevtutil.exe": "wevtutil.exe"}
+
+
+def proc(image, cmd, parent=r"C:\Windows\explorer.exe", user=r"WIN10-LAB\user", ofn=None):
+    d = {"image": image, "commandLine": cmd, "parentImage": parent, "user": user, "integrityLevel": "Medium"}
+    ofn = ofn or OFN.get(image.rsplit("\\", 1)[-1].lower())
+    if ofn:
+        d["originalFileName"] = ofn
+    return event(*SYSMON, 1, d)
 
 
 def access(source, target, granted):
@@ -87,10 +97,13 @@ CASES = {
     "T1059.001_powershell_encoded_command": {
         "tp": [[proc(PS, f"powershell.exe -NoP -W Hidden -enc {B64}", parent=SYS32 + "cmd.exe")],
                [proc(PS, f"powershell.exe -EncodedCommand {B64}")],
-               [proc(r"C:\Program Files\PowerShell\7\pwsh.exe", f"pwsh -e {B64}")]],
+               [proc(r"C:\Program Files\PowerShell\7\pwsh.exe", f"pwsh -e {B64}")],
+               [proc(PS, f"powershell.exe -nop -en {B64}")],                   # 축약형 -en: 실행됨, 옛 정규식은 놓침 (EXP-05)
+               [proc(PS, f"powershell.exe \u2013NoProfile \u2013encodedc {B64}")]],  # en-dash + 축약: 실행됨, 옛 정규식 놓침
         "tn": [[proc(PS, r"powershell.exe -ExecutionPolicy Bypass -File C:\scripts\backup.ps1")],      # 인코딩 없음
                [proc(PS, f"powershell.exe -enc {B64}", parent=r"C:\Windows\CCM\CcmExec.exe")],          # SCCM 필터
-               [proc(PS, "powershell.exe -Command Get-Process -Name explorer")]],                      # -e 가 아닌 옵션
+               [proc(PS, "powershell.exe -Command Get-Process -Name explorer")],                       # -e 가 아닌 옵션
+               [proc(PS, 'powershell.exe -Command "Get-Content a.txt | Set-Content b.txt -Encoding UTF8"')]],  # -Encoding ≠ -enc… (SigmaHQ#6694)
     },
     "T1003.001_lsass_memory_access": {
         "tp": [[access(r"C:\Users\user\Downloads\mimikatz.exe", SYS32 + "lsass.exe", "0x1010")],
@@ -160,8 +173,24 @@ CASES = {
     },
     "T1685_defender_tampering": {
         "tp": [[proc(PS, "powershell Set-MpPreference -DisableRealtimeMonitoring $true")],
-               [proc(PS, r"powershell Add-MpPreference -ExclusionPath C:\Users\Public")]],
-        "tn": [[proc(PS, "powershell Get-MpPreference | Select DisableRealtimeMonitoring")]],
+               [proc(PS, r"powershell Add-MpPreference -ExclusionPath C:\Users\Public")],
+               [proc(PS, r"powershell  Add-MpPreference  -ExclusionPath  C:\Users\Public")],          # 공백 두 칸 (EXP-05)
+               [proc(PS, "powershell Set-MpPreference \u2013DisableRealtimeMonitoring $true")],        # en-dash 파라미터
+               [proc(PS, r"powershell Set-MpPreference -ExclusionProcess C:\Users\Public\x.exe")]],   # Set- 도 제외 추가
+        "tn": [[proc(PS, "powershell Get-MpPreference | Select DisableRealtimeMonitoring")],
+               [proc(PS, "powershell Get-MpPreference | Select-Object -ExpandProperty ExclusionPath")],
+               [proc(PS, "powershell Set-MpPreference -SignatureUpdateInterval 4")]],
+    },
+    "T1036.003_renamed_system_binary": {
+        "tp": [[proc(r"C:\Users\Public\svchost32.exe", rf"C:\Users\Public\svchost32.exe -nop -enc {B64}", ofn="PowerShell.EXE")],
+               [proc(r"C:\Users\Public\dllhost.exe",
+                     r"C:\Users\Public\dllhost.exe C:\windows\system32\comsvcs.dll, MiniDump 624 C:\Temp\l.dmp full",
+                     ofn="RUNDLL32.EXE")],
+               [proc(r"C:\Temp\upd.exe", "upd.exe /dclist:lab.local", ofn="nltestrk.exe")]],
+        "tn": [[proc(PS, "powershell.exe -Command Get-Date")],                       # 원래 이름 그대로
+               [proc(r"C:\Program Files\PowerShell\7\pwsh.exe", "pwsh -Command Get-Date")],   # pwsh.exe 의 OFN 은 pwsh.dll
+               [proc(SYS32 + "nltest.exe", "nltest /dsgetdc:lab.local")],             # nltest.exe 의 OFN 은 nltestrk.exe
+               [proc(r"C:\Program Files\Git\usr\bin\bash.exe", "bash -l", ofn="bash.exe")]],   # 감시 대상 아님
     },
     "T1087.002_domain_admin_discovery": {
         "tp": [[proc(SYS32 + "net.exe", 'net group "domain admins" /domain')],

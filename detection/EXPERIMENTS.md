@@ -21,11 +21,11 @@ Ground rules: lab VMs only · snapshot first · judge by live `alerts.json`, **n
 cd detection/tools
 python fetch_public_evtx.py build     # downloads samples listed in public_evtx_manifest.json → tests/*/tp_pub_*.jsonl
 python run_tests.py --no-write        # tp incl. public real logs
-python corpus_scan.py                 # all 278 files of EVTX-ATTACK-SAMPLES × 18 rules
+python corpus_scan.py                 # all 278 files of EVTX-ATTACK-SAMPLES × 19 rules
 python corpus_fn.py                   # rule-independent regex "answer key" → which real attacks did the rules miss?
 ```
 
-**Result (2026-12-21).** Before tuning 17/24 public tests passed; 7 real attacks were missed, 6 fixed → 23/24.
+**Result (2026-12-21).** Before tuning 17/24 public tests passed; 7 real attacks were missed, 6 fixed → 23/24. After the EXP-05 fixes (2026-12-21) the new T1036.003 rule fires on 2 more public attack logs → 25/26, 13/19 rules.
 12/18 rules fire on real attack logs; 6 have no matching sample in the corpus. Details: [rules/README.md](rules/README.md), [TUNING_LOG.md](rules/TUNING_LOG.md).
 
 **Caveats.** Fixes were made on the same corpus, so post-fix numbers are optimistic. The corpus is attacks only → says nothing about false positives (EXP-04).
@@ -114,20 +114,22 @@ Every hit is a candidate false positive; the fix goes into [TUNING_LOG.md](rules
 
 **Steps:** `pip install -r detection/embeddings/requirements.txt` → `cd detection/embeddings` →
 `python embed_lab.py collect-baseline` (Windows) → `python embed_lab.py all`. Three local models (bge-small, bge-base, MiniLM)
-against TF-IDF and the 18 rules.
+against TF-IDF and the rules (18 at the time of the first run).
 
 **Result:**
 
 | Claim | Outcome |
 |---|---|
-| ① search event → ATT&CK technique (706) | partly: TF-IDF wins hit@1 (39% vs 34%); embeddings win "5 candidate families" (76% vs 57%) |
-| ② grouping without mixing techniques | small gain: 83 → 49 groups vs 55 for TF-IDF |
-| ③ anomaly detection | rejected as an alert source: AUC 0.80 but 11% detected at 1% false positives |
+| ① search event → ATT&CK technique (706) | partly: TF-IDF wins hit@1 (35% vs 30%); embeddings win "5 candidate families" (71% vs 56%) |
+| ② grouping without mixing techniques | small gain: 88 → 48 groups vs 53 for TF-IDF |
+| ③ anomaly detection | rejected as an alert source: AUC 0.72 but 8% detected at 1% false positives |
 | ④ obfuscated variants | rejected: at a realistic threshold, rules OR embedding = rules alone |
 
 **What it found instead:** four rule gaps, each confirmed by running the command on Windows 11 (PowerShell 5.1 and 7) with
-a harmless payload — 11 of 15 working `-EncodedCommand` prefixes, en-dash switches (0%), renamed binaries (no rule uses
-`OriginalFileName`), double spaces in `Add-MpPreference`. See the [gap table](embeddings/README.md#results-in-one-table-2026-12-21).
+a harmless payload — 11 of 15 working `-EncodedCommand` prefixes, en-dash switches (0%), renamed binaries (no rule used
+`OriginalFileName`), double spaces in `Add-MpPreference`. **All fixed** (new rule T1036.003 for renamed binaries, which also
+caught 2 real public attack logs); the fixes changed nothing else on 37,364 public events. See the
+[gap table](embeddings/README.md#results-in-one-table-2026-12-21).
 
 **Help wanted:** your own benign baseline (`collect-baseline` as admin, or a Sysmon EID 1 export) — the current one is one
 workstation's process snapshot; a security-tuned embedding model.

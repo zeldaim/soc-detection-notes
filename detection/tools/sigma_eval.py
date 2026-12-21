@@ -42,7 +42,18 @@ CATEGORY = {
     "pipe_created": (SYSMON, {"17", "18"}),
 }
 SERVICE = {"security": "Security", "system": "System"}
-MODIFIERS = {"contains", "startswith", "endswith", "re", "all"}
+MODIFIERS = {"contains", "startswith", "endswith", "re", "all", "windash"}
+# Sigma `windash` (pySigma SigmaWindowsDashModifier): a '-' or '/' that starts a word (\B[-/]\b) may be written as
+# - / – — ―  on Windows. The value becomes a regex with those five alternatives at each such position.
+WINDASH = "(?:-|/|\u2013|\u2014|\u2015)"
+
+
+def _windash_re(value):
+    parts, last = [], 0
+    for m in re.finditer(r"\B[-/]\b", value):
+        parts += [re.escape(value[last:m.start()]), WINDASH]
+        last = m.end()
+    return "".join(parts) + re.escape(value[last:])
 
 
 # ---------------------------------------------------------------- 이벤트
@@ -149,6 +160,10 @@ def _cmp(mods, want, got):
     want, got = str(want), str(got)
     if "re" in mods:
         return re.search(want, got) is not None
+    if "windash" in mods:
+        rx = _windash_re(want)
+        rx = ("" if "contains" in mods or "endswith" in mods else "^") + rx + ("" if "contains" in mods or "startswith" in mods else "$")
+        return re.search(rx, got, re.I) is not None
     w, g = want.lower(), got.lower()
     if "contains" in mods:
         return w in g

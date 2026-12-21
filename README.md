@@ -1,14 +1,14 @@
 # SOC Detection Notes — tested ATT&CK rules for Wazuh & Sigma
 
 [![detection-ci](https://github.com/zeldaim/soc-detection-notes/actions/workflows/detection-ci.yml/badge.svg)](https://github.com/zeldaim/soc-detection-notes/actions/workflows/detection-ci.yml)
-![rules](https://img.shields.io/badge/ATT%26CK%20rules-18-blue)
-![public real-log tests](https://img.shields.io/badge/public%20real--log%20tests-23%2F24-brightgreen)
+![rules](https://img.shields.io/badge/ATT%26CK%20rules-19-blue)
+![public real-log tests](https://img.shields.io/badge/public%20real--log%20tests-25%2F26-brightgreen)
 ![live Wazuh](https://img.shields.io/badge/live%20Wazuh%20verified-0%2F18-lightgrey)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
 > 한국어: [README.ko.md](README.ko.md) — the full lab write-ups and troubleshooting logs are in Korean.
 
-**18 Windows ATT&CK detection rules written in Sigma, translated to Wazuh 4.9 XML, and tested against other people's real attack logs —
+**19 Windows ATT&CK detection rules written in Sigma, translated to Wazuh 4.9 XML, and tested against other people's real attack logs —
 with every gap written down.** Plus a one-command tool to run them on your own `.evtx` files.
 
 Most rule repos tell you a rule *exists*. This one tells you **how far each rule has actually been verified**, and gives you the scripts
@@ -24,14 +24,14 @@ cd detection/tools
 python run_tests.py --no-write          # 58 tp/tn test files in git (81 after fetch_public_evtx.py build), expect "실패 0"
 python wazuh_parity.py                  # same events → Sigma vs Wazuh XML must agree (0 mismatches)
 python wazuh_tree_sim.py                # push events through all 4,481 stock Wazuh 4.9 rules: does OUR rule alert?
-python hunt.py C:\path\to\Sysmon.evtx   # run the 18 rules on YOUR logs
+python hunt.py C:\path\to\Sysmon.evtx   # run the 19 rules on YOUR logs
 ```
 
 `hunt.py` reads raw `.evtx`, Wazuh `archives.json` / `alerts.json`, or a folder of them, and prints which rules fired with sample events
 (`--json` for pipelines; exit code 1 when something fired):
 
 ```
-1 event scanned · 18 rules · 1 fired
+1 event scanned · 19 rules · 1 fired
 
 [    high]     1  Suspicious LSASS Process Access  (T1003.001)
               {"SourceImage": "C:\\Users\\IEUser\\Desktop\\mimikatz_trunk\\Win32\\mimikatz.exe", "TargetImage": "C:\\Windows\\system32\\lsass.exe", "GrantedAccess": "0x1010", ...}
@@ -72,9 +72,9 @@ ATT&CK v20.1 IDs (T1070.001 → T1685.005, T1562.001 → T1685).
 | 2. Synthetic tp/tn | the logic does what I intended (filters included) | ✅ 56 files |
 | 3. Sigma ↔ Wazuh parity | nothing broke while translating to XML — on values **as the manager decodes them** (`\\`, `\"`, severityValue) | ✅ 0 mismatches (found and fixed 2 quote-escaping bugs) |
 | 3b. **Wazuh rule-tree simulation** | our rule is the one that alerts — not a stock sibling with equal/higher level | ✅ 0 undocumented losses · 1 documented (100301 vs stock 92900) |
-| 4a. **Public real attack logs** | catches logs left by real tools, not by me | 🟡 12/18 rules fire · 23/24 tests · 6 rules have no sample |
-| 4b. My own lab logs | works with my Sysmon config + agent | ⏳ 0/18 |
-| 5. **Live Wazuh manager** | agent → manager → `alerts.json` | ⏳ 0/18 — see [EXP-03](detection/EXPERIMENTS.md#exp-03) |
+| 4a. **Public real attack logs** | catches logs left by real tools, not by me | 🟡 13/19 rules fire · 25/26 tests · 6 rules have no sample |
+| 4b. My own lab logs | works with my Sysmon config + agent | ⏳ 0/19 |
+| 5. **Live Wazuh manager** | agent → manager → `alerts.json` | ⏳ 0/19 — see [EXP-03](detection/EXPERIMENTS.md#exp-03) |
 | 6. False-positive baseline | how noisy on normal activity | ⏳ not measured |
 
 Stage 4a found **7 real attacks the rules missed; 6 were fixed** ([tuning log](detection/rules/TUNING_LOG.md)). Post-fix numbers are

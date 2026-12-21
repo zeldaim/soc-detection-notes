@@ -14,10 +14,10 @@ Wazuh SIEM 기반 홈 SOC 랩에서 직접 구현한 **탐지 룰**과 운영 �
 | MITRE | 내용 | 문서 |
 |---|---|---|
 | T1547 Boot or Logon Autostart | Run 키 지속성 탐지. **FIM 경로(rule 752) 탐지 성공 · Sysmon EventID 13 경로는 열린 문제** — 룰 체인 미발동을 레벨 0 부모 체인까지 추적해 Wazuh 에 제보, 다른 사용자들이 재현. 6편 | [T1547-persistence/](detection/T1547-persistence/) · [6편: 제보와 이후](detection/T1547-persistence/06-upstream-reports.md) |
-| **ATT&CK 18개 룰 (Sigma → Wazuh)** | Windows Sysmon/Security 대상 18개 기법. Sigma 원본 · Wazuh 4.9 변환 · tp/tn 테스트 · Sigma↔Wazuh 대조 · CI. **현재: 합성 테스트·대조 통과, 타인의 공개 실로그 검증(룰 12/18 이 실제 공격 로그에서 울림, 놓친 7건 중 6건 보강), 내 랩 실로그·실환경 Wazuh 발동은 0/18** | [rules/](detection/rules/) |
+| **ATT&CK 19개 룰 (Sigma → Wazuh)** | Windows Sysmon/Security 대상 19개 기법. Sigma 원본 · Wazuh 4.9 변환 · tp/tn 테스트 · Sigma↔Wazuh 대조 · CI. **현재: 합성 테스트·대조 통과, 타인의 공개 실로그 검증(룰 13/19 가 실제 공격 로그에서 울림, 놓친 7건 중 6건 보강, 변형 시험으로 찾은 빈틈 4개 보강), 내 랩 실로그·실환경 Wazuh 발동은 0/19** | [rules/](detection/rules/) |
 | T1046 Network Service Discovery | iptables PORTSCAN 로그 → `/var/log/secure` 파이프라인, 커스텀 룰 100004, Kali Nmap 스캔 실탐지 | [T1046-nmap-portscan.md](detection/T1046-nmap-portscan.md) |
 
-**바로 써 보기:** `pip install -r requirements.txt` 후 `python detection/tools/hunt.py <내 .evtx 또는 archives.json>` — 룰 18개를 SIEM 없이 내 로그에 돌린다.
+**바로 써 보기:** `pip install -r requirements.txt` 후 `python detection/tools/hunt.py <내 .evtx 또는 archives.json>` — 룰 19개를 SIEM 없이 내 로그에 돌린다.
 재현 가능한 실험(공개 실로그 검증, Wazuh 룰 트리 시뮬레이션 — 처음 세운 "형제 룰 경쟁" 가설은 소스로 기각, 대신 큰따옴표 이스케이프 버그 2건 발견, 레벨 0 부모 체인, 오탐 기준선, 임베딩이 실제로 도움이 되는지 측정 — EXP-05): [detection/EXPERIMENTS.md](detection/EXPERIMENTS.md) · 기여 방법: [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## 장애 대응 (troubleshooting/)
