@@ -1,0 +1,29 @@
+name: Missed detection
+description: A real attack technique that the rules should catch but don't
+title: "[Miss] <technique>: <tool or command>"
+labels: ["missed-detection"]
+body:
+  - type: input
+    id: technique
+    attributes:
+      label: ATT&CK technique
+      placeholder: T1547.001
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How was it produced?
+      description: Tool and command (lab), or a link to a public sample (e.g. a file in EVTX-ATTACK-SAMPLES or OTRF Security-Datasets).
+    validations:
+      required: true
+  - type: textarea
+    id: event
+    attributes:
+      label: Scrubbed event(s)
+      render: json
+  - type: textarea
+    id: why
+    attributes:
+      label: Why do you think it was missed? (optional)
+      description: "`python corpus_diag.py` shows the event next to the rule's conditions."

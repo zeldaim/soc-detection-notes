@@ -1,0 +1,44 @@
+name: Live Wazuh result
+description: Result of running a rule or an experiment (EXP-02 / EXP-03) on a real Wazuh manager
+title: "[Live] <EXP-xx or rule>: <fired / did not fire> on Wazuh <version>"
+labels: ["live-result"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Judge by `alerts.json` on the manager, not only `wazuh-logtest` (they can disagree — see EXP-03). Negative results are welcome.
+  - type: input
+    id: what
+    attributes:
+      label: Experiment or rule ID
+      placeholder: EXP-02 step A, or 100303
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Wazuh manager / agent version, deployment
+      placeholder: 4.9.0 docker single-node, agent 4.9.0, Sysmon 15.15 (sysmon-modular)
+    validations:
+      required: true
+  - type: textarea
+    id: trigger
+    attributes:
+      label: Trigger command
+      render: powershell
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Rule IDs in alerts.json for the event (and whether the event was in archives.json)
+      placeholder: |
+        archives.json: yes
+        alerts.json: 92302 (level 6), no 100303
+        wazuh-logtest: shows 100303
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else (ossec.conf changes, overwrite rules used)

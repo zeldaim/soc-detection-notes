@@ -4,7 +4,7 @@
 rules/wazuh/0910-attack_detection_rules.xml 의 <field> 조건을 파이썬 정규식으로 흉내 내서,
 같은 테스트 이벤트에 Sigma 판정과 같은 답을 내는지 본다. 목적은 **옮겨 적다 생긴 실수**(정규식 오타, 필터 누락,
 역슬래시 두 번 처리 누락)를 잡는 것이다. Wazuh 자체의 룰 체인 동작(if_group 순서, 기본 룰과의 경쟁)은 검증하지 못한다
-— 그건 tools/wazuh_live_check.md 의 실환경 절차로 확인한다.
+— 그건 REAL_LOG_RUNBOOK.md 3단계와 ../EXPERIMENTS.md (EXP-02 · EXP-03) 로 확인한다.
 
   · 이벤트 값은 Wazuh 가 보는 그대로(역슬래시 두 번) 넣는다. Sigma 쪽은 sigma_eval 이 한 번으로 되돌린 값을 본다.
   · if_group → 부모 조건: sysmon_eventN = Sysmon 채널 + eventID N, adduser = 4720 … (v4.9.0 룰셋 기준)

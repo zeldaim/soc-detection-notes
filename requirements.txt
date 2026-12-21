@@ -1,0 +1,4 @@
+# detection/tools — tested with Python 3.11 / 3.12
+pyyaml>=6
+sigma-cli==4.0.1      # `sigma check` (CI stage 1)
+evtx>=0.18            # reading .evtx in hunt.py and fetch_public_evtx.py

@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Reproducible experiments (EXP-01 … EXP-04)
+    url: https://github.com/zeldaim/soc-detection-notes/blob/main/detection/EXPERIMENTS.md
+    about: Pick an open experiment and report the result with the "Live Wazuh result" form.

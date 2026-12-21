@@ -1,63 +1,118 @@
-# SOC Detection & Troubleshooting Notes
+# SOC Detection Notes — tested ATT&CK rules for Wazuh & Sigma
 
-Wazuh SIEM 기반 홈 SOC 랩에서 직접 구현한 **탐지 룰**과 운영 중 겪은 **장애 대응 기록**을 정리한 레포입니다.
-개인 학습 노트(Notion)에 쓰던 기록을 옮겨 왔습니다. 스크린샷은 이미지 대신 📷 표시로 화면 내용(알림, 룰 ID, 명령 결과)을 글로 옮겼습니다.
+[![detection-ci](https://github.com/zeldaim/soc-detection-notes/actions/workflows/detection-ci.yml/badge.svg)](https://github.com/zeldaim/soc-detection-notes/actions/workflows/detection-ci.yml)
+![rules](https://img.shields.io/badge/ATT%26CK%20rules-18-blue)
+![public real-log tests](https://img.shields.io/badge/public%20real--log%20tests-23%2F24-brightgreen)
+![live Wazuh](https://img.shields.io/badge/live%20Wazuh%20verified-0%2F18-lightgrey)
+![license](https://img.shields.io/badge/license-MIT-green)
 
-- 환경: Rocky Linux 9 + Docker (Wazuh 4.x single-node), Windows 10/11 + Sysmon 에이전트, Kali Linux(공격 VM)
-- 관련 레포: [wazuh-slack-alertbot](https://github.com/zeldaim/wazuh-slack-alertbot) · [kisa-windows-hardening-lab](https://github.com/zeldaim/kisa-windows-hardening-lab) · [home-soc-lab](https://github.com/zeldaim/home-soc-lab)
-- Wazuh 공식 이슈 리포트: [#35707](https://github.com/wazuh/wazuh/issues/35707) (Sysmon EventID 13 알림 미생성) · [#36029](https://github.com/wazuh/wazuh/issues/36029) (`if_sid` 체인 동작 변경) — 이후 다른 사용자들이 재현 · 추가 분석 ([#38098](https://github.com/wazuh/wazuh/issues/38098), [정리](detection/T1547-persistence/06-upstream-reports.md))
+> 한국어: [README.ko.md](README.ko.md) — the full lab write-ups and troubleshooting logs are in Korean.
 
-## 탐지 (detection/)
+**18 Windows ATT&CK detection rules written in Sigma, translated to Wazuh 4.9 XML, and tested against other people's real attack logs —
+with every gap written down.** Plus a one-command tool to run them on your own `.evtx` files.
 
-| MITRE | 내용 | 문서 |
+Most rule repos tell you a rule *exists*. This one tells you **how far each rule has actually been verified**, and gives you the scripts
+to reproduce every number.
+
+## Quick start (no SIEM needed)
+
+```bash
+git clone https://github.com/zeldaim/soc-detection-notes && cd soc-detection-notes
+pip install -r requirements.txt
+
+cd detection/tools
+python run_tests.py --no-write          # 79 tp/tn test files, expect "실패 0" (0 failures)
+python wazuh_parity.py                  # same events → Sigma vs Wazuh XML must agree (0 mismatches)
+python hunt.py C:\path\to\Sysmon.evtx   # run the 18 rules on YOUR logs
+```
+
+`hunt.py` reads raw `.evtx`, Wazuh `archives.json` / `alerts.json`, or a folder of them, and prints which rules fired with sample events
+(`--json` for pipelines; exit code 1 when something fired):
+
+```
+1 events scanned · 18 rules · 1 rules fired
+
+[    high]     1  Suspicious LSASS Process Access  (T1003.001)
+              {"SourceImage": "C:\\Users\\IEUser\\Desktop\\mimikatz_trunk\\Win32\\mimikatz.exe", "TargetImage": "C:\\Windows\\system32\\lsass.exe", "GrantedAccess": "0x1010", ...}
+```
+*(output on a public mimikatz sample from [EVTX-ATTACK-SAMPLES](https://github.com/sbousseaden/EVTX-ATTACK-SAMPLES))*
+
+## The rules
+
+| ATT&CK | Rule | Level | Real attack logs |
+|---|---|---|---|
+| T1003.001 | LSASS dump via comsvcs.dll MiniDump | critical | ✅ |
+| T1003.001 | Suspicious LSASS process access | high | ✅ |
+| T1021.002 | PsExec service named pipe | medium | ✅ |
+| T1053.005 | Scheduled task with suspicious action | medium | ✅ |
+| T1059.001 | PowerShell encoded command | high | ✅ |
+| T1087.002 | Domain admin / DC discovery | medium | ❔ no public sample |
+| T1098 | Member added to local Administrators | high | ✅ |
+| T1105 | certutil download | high | ✅ |
+| T1110.001 | Windows brute force from one source (correlation) | high | ❔ no public sample |
+| T1136.001 | Local user account created | medium | ✅ |
+| T1218.005 | mshta remote / inline script | high | ✅ |
+| T1490 | Shadow copy / backup catalog deletion | critical | ✅ |
+| T1543.003 | Service with suspicious ImagePath | high | ✅ |
+| T1547.001 | Run key persistence to user-writable path | medium | ✅ |
+| T1548.002 | UAC bypass via ms-settings (fodhelper) | high | ❔ no public sample |
+| T1558.003 | Kerberoasting (RC4 service ticket) | high | ❔ no public sample |
+| T1685.005 | Event log cleared with wevtutil | high | ❔ no public sample |
+| T1685 | Defender disabled / excluded via PowerShell | high | ❔ no public sample |
+
+Sigma originals: [`detection/rules/sigma/`](detection/rules/sigma/) · Wazuh XML (IDs 100300–100318): [`detection/rules/wazuh/0910-attack_detection_rules.xml`](detection/rules/wazuh/0910-attack_detection_rules.xml) ·
+ATT&CK v20.1 IDs (T1070.001 → T1685.005, T1562.001 → T1685).
+
+## How far is each rule verified?
+
+| Stage | What it proves | Status |
 |---|---|---|
-| T1547 Boot or Logon Autostart | Run 키 지속성 탐지. **FIM 경로(rule 752) 탐지 성공 · Sysmon EventID 13 경로는 열린 문제** — 룰 체인 미발동을 레벨 0 부모 체인까지 추적해 Wazuh 에 제보, 다른 사용자들이 재현. 6편 | [T1547-persistence/](detection/T1547-persistence/) · [6편: 제보와 이후](detection/T1547-persistence/06-upstream-reports.md) |
-| **ATT&CK 18개 룰 (Sigma → Wazuh)** | Windows Sysmon/Security 대상 18개 기법. Sigma 원본 · Wazuh 4.9 변환 · tp/tn 테스트 · Sigma↔Wazuh 대조 · CI. **현재: 합성 테스트·대조 통과, 타인의 공개 실로그 검증(룰 12/18 이 실제 공격 로그에서 울림, 놓친 7건 중 6건 보강), 내 랩 실로그·실환경 Wazuh 발동은 0/18** | [rules/](detection/rules/) |
-| T1046 Network Service Discovery | iptables PORTSCAN 로그 → `/var/log/secure` 파이프라인, 커스텀 룰 100004, Kali Nmap 스캔 실탐지 | [T1046-nmap-portscan.md](detection/T1046-nmap-portscan.md) |
+| 1. `sigma check` | syntax, valid ATT&CK tags | ✅ 0 errors |
+| 2. Synthetic tp/tn | the logic does what I intended (filters included) | ✅ 56 files |
+| 3. Sigma ↔ Wazuh parity | nothing broke while translating to XML | ✅ 0 mismatches |
+| 4a. **Public real attack logs** | catches logs left by real tools, not by me | 🟡 12/18 rules fire · 23/24 tests · 6 rules have no sample |
+| 4b. My own lab logs | works with my Sysmon config + agent | ⏳ 0/18 |
+| 5. **Live Wazuh manager** | agent → manager → `alerts.json` | ⏳ 0/18 — see [EXP-02](detection/EXPERIMENTS.md#exp-02) |
+| 6. False-positive baseline | how noisy on normal activity | ⏳ not measured |
 
-## 장애 대응 (troubleshooting/)
+Stage 4a found **7 real attacks the rules missed; 6 were fixed** ([tuning log](detection/rules/TUNING_LOG.md)). Post-fix numbers are
+optimistic because the fixes were made on the same corpus — this is stated, not hidden.
 
-### Wazuh 룰
-| 증상 | 원인 요약 | 문서 |
-|---|---|---|
-| SSH 브루트포스 커스텀 룰(100001) 미발동 | 기본 룰 5763과 조건 중복, 실제 적용된 룰이 의도와 다름 | [ssh-bruteforce-rule-100001.md](troubleshooting/wazuh-rules/ssh-bruteforce-rule-100001.md) |
-| SQL Injection 커스텀 룰(100005) 미발동 | 부모 룰 31103은 정상 → 룰 수정 후 매니저 재시작·새 트래픽 없이 이전 로그를 확인한 것이 원인. 룰 파일은 호스트가 아니라 컨테이너 내부에 있음. 연쇄 룰 100006 · 자동 차단은 미검증 | [sqli-custom-rule-not-firing.md](troubleshooting/wazuh-rules/sqli-custom-rule-not-firing.md) |
-| Nmap 스캔 로그는 `/var/log/secure`에 찍히는데 알림(100004) 없음 | 에이전트 `ossec.conf`의 `/var/log/secure` 블록에 `<log_format>` 누락 → 수정 중 중복 삽입(XML 구조 오류). 정리 후 100004 발동 | [rule-xml-structure-error.md](troubleshooting/wazuh-rules/rule-xml-structure-error.md) |
+## Reproducible experiments
 
-### 인프라 운영
-| 증상 | 문서 |
-|---|---|
-| Wazuh Indexer 중단 + VM 디스크 풀 | [wazuh-indexer-disk-full.md](troubleshooting/infra/wazuh-indexer-disk-full.md) |
-| 디스크 100% → Docker 초기화 | [disk-100-docker-reset.md](troubleshooting/infra/disk-100-docker-reset.md) |
-| Hydra 실습 중 로그 폭증으로 VM 디스크 풀 | [vm-disk-full-recovery.md](troubleshooting/infra/vm-disk-full-recovery.md) |
-| Logstash → Elasticsearch 연결 실패 | [logstash-elasticsearch-connection.md](troubleshooting/infra/logstash-elasticsearch-connection.md) |
-| Wazuh 재설치 시 남은 SSL 인증서로 인증 실패 | [wazuh-ssl-certificate-leftover.md](troubleshooting/infra/wazuh-ssl-certificate-leftover.md) |
-| Docker volume mount 오류 (설정 파일 누락) | [docker-volume-mount-error.md](troubleshooting/infra/docker-volume-mount-error.md) |
+[`detection/EXPERIMENTS.md`](detection/EXPERIMENTS.md) — each with a hypothesis, exact commands and expected output.
 
-## 하드닝 (hardening/)
+| ID | Question | Needs | Status |
+|---|---|---|---|
+| EXP-01 | Do the rules catch real attack logs they were not written from? | Python only | ✅ reproducible in CI |
+| EXP-02 | Does a custom Wazuh rule lose to a **stock sibling rule** and never get evaluated? | Wazuh 4.9 + Windows VM | 🔬 open — help wanted |
+| EXP-03 | Do `if_sid` children of **level-0 parents** fail in live `analysisd` (but pass `wazuh-logtest`)? | Wazuh 4.9 + Windows VM | 🔬 reported upstream ([#36029](https://github.com/wazuh/wazuh/issues/36029), [#35707](https://github.com/wazuh/wazuh/issues/35707)) |
+| EXP-04 | False-positive rate on a normal workday | 24h of benign logs | 🔬 open — help wanted |
 
-- [KISA 윈도우 보안 점검 스크립트 정리](hardening/kisa-windows-check-script.md)
+## Contributing
 
-## 수업 노트 (notes/)
+Real logs beat everything here. The most useful contributions, in order:
 
-교육 과정에서 듣고 실습한 내용을 정리한 노트입니다. 강의 슬라이드는 제 말로 요약했습니다.
+1. **Run `hunt.py` on your environment and report false positives** → [false-positive issue](https://github.com/zeldaim/soc-detection-notes/issues/new?template=false-positive.yml)
+2. **Run EXP-02/03 on a live Wazuh** and post the result → [live Wazuh result](https://github.com/zeldaim/soc-detection-notes/issues/new?template=live-wazuh-result.yml)
+3. **A real log the rules miss** → [missed detection](https://github.com/zeldaim/soc-detection-notes/issues/new?template=missed-detection.yml)
+4. New rule = Sigma + Wazuh XML + tp/tn tests → see [CONTRIBUTING.md](CONTRIBUTING.md)
 
-| 분야 | 문서 |
-|---|---|
-| 네트워크 보안 | [OPNSense PF·NAT](notes/network-security/opnsense-pf.md) · [방화벽·WAF 실습](notes/network-security/firewall-waf.md) · [스노트 IDS/IPS 룰](notes/network-security/snort-ips-rules.md) · [ZED 패킷 분석](notes/network-security/zed-packet-analysis.md) · [스노트 content·PCRE·브라우저 익스플로잇 탐지](notes/network-security/snort-rules-keta-basic.md) |
-| BAS | [CALDERA 에이전트·어빌리티](notes/bas/caldera.md) |
-| MITRE ATT&CK | [TTP 기반 탐지·Evaluations·D3FEND·APT3 에뮬레이션](notes/mitre-attack/attack-framework-ttp-detection.md) · [T1218.005 Mshta 프록시 실행·탐지](notes/mitre-attack/t1218-005-mshta.md) |
-| 악성코드 | [C2·지속성·은닉](notes/malware/c2-persistence-evasion.md) |
-| 하드닝 | [윈도우 계정 관리·디펜더·방화벽 점검(KISA)](notes/hardening/windows-account-defender-hardening.md) |
-| XDR | [Wazuh 설정·윈도우 이벤트 로그·HWP 악성코드 침투 분석](notes/xdr/xdr-edr-wazuh-practice.md) |
-| Security Gym | [로그 분석·Wazuh 디코더·커스텀 룰](notes/security-gym/log-analysis-wazuh-rules.md) · [위협 이벤트 분석](notes/security-gym/threat-events.md) |
+## Repository map
 
-## 참고 자료
+```
+detection/
+├── rules/sigma/        18 Sigma rules (+1 correlation base rule)
+├── rules/wazuh/        same rules as Wazuh 4.9 XML
+├── rules/tests/        tp/tn events per rule (format: rules/tests/README.md)
+├── tools/              hunt.py · run_tests.py · wazuh_parity.py · corpus_*.py · fetch_public_evtx.py
+├── EXPERIMENTS.md      reproducible experiments
+└── T1547-persistence/  6-part investigation that ended in two upstream Wazuh issues (Korean)
+troubleshooting/        SIEM operations incidents: custom rules not firing, disk full, certs… (Korean)
+notes/ · references/    course notes and reading lists (Korean)
+```
 
-- [references/](references/) — 탐지 룰 작성 참조처, SOC·탐지 엔지니어링 목록, 대학 보안 강의(버클리·MIT·스탠퍼드·KAIST·서울대), 보안 ML, 클라우드 보안, 한국어 자료
+## License
 
-## 배운 점
-
-- 룰을 고치기 전에 **현재 상태를 먼저 측정**한다 (`wazuh-logtest`, `archives.json`, 실제 적용된 `local_rules.xml` 확인).
-- 커스텀 룰은 **기본 룰과의 체인·조건 중복**부터 의심한다.
-- 보안 실습은 로그를 대량으로 만든다. **디스크 용량과 로그 로테이션**도 관제 환경의 일부다.
+[MIT](LICENSE). Public EVTX samples are **not** redistributed (their source has no license file) — `fetch_public_evtx.py build`
+downloads them from the original repository using [`public_evtx_manifest.json`](detection/tools/public_evtx_manifest.json).

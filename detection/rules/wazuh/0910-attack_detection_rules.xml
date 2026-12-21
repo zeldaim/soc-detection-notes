@@ -15,7 +15,7 @@
   · 기본 Sysmon 룰(0800-sysmon_id_1.xml 등의 92xxx)도 같은 부모의 자식이다. 기본 룰이 먼저 걸리면
     이 룰은 평가되지 않을 수 있다 — 실제 에이전트 로그로 alerts.json 을 확인해야 한다.
   · wazuh-logtest 는 windows_eventchannel 디코더를 타지 않는다 (05-detection-success.md). 그래서
-    logtest 통과 ≠ 실환경 발동. tools/wazuh_live_check.sh 로 실제 에이전트 이벤트를 넣어 확인한다.
+    logtest 통과 ≠ 실환경 발동. detection/tools/REAL_LOG_RUNBOOK.md 3단계(실제 에이전트 이벤트)로 확인한다.
 -->
 <group name="attack,windows,">
 

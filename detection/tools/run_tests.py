@@ -27,6 +27,7 @@ def fires(rule, rules, events):
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8")          # Windows 콘솔(cp949)에서 '—' 출력 시 UnicodeEncodeError 방지
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-write", action="store_true")
     a = ap.parse_args()

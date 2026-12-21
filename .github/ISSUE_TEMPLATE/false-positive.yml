@@ -1,0 +1,61 @@
+name: False positive
+description: A rule fired on benign activity
+title: "[FP] <rule>: <benign program>"
+labels: ["false-positive"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! Please **scrub** user names, host names, domains, SIDs and IPs before pasting events. Lab or personal machines only.
+  - type: dropdown
+    id: rule
+    attributes:
+      label: Rule
+      options:
+        - T1003.001 comsvcs
+        - T1003.001 lsass access
+        - T1021.002 psexec pipe
+        - T1053.005 schtasks
+        - T1059.001 encoded powershell
+        - T1087.002 domain discovery
+        - T1098 local admins
+        - T1105 certutil
+        - T1110.001 brute force
+        - T1136.001 local account
+        - T1218.005 mshta
+        - T1490 shadow copy
+        - T1543.003 service install
+        - T1547.001 run key
+        - T1548.002 ms-settings
+        - T1558.003 kerberoasting
+        - T1685.005 log cleared
+        - T1685 defender
+        - other
+    validations:
+      required: true
+  - type: input
+    id: cause
+    attributes:
+      label: Benign program / activity that triggered it
+      placeholder: e.g. Microsoft Teams updater writing a Run key
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did it fire?
+      options:
+        - hunt.py / sigma_eval.py
+        - live Wazuh manager
+        - other Sigma backend
+    validations:
+      required: true
+  - type: textarea
+    id: event
+    attributes:
+      label: Scrubbed event (one JSON line from hunt.py --json, archives.json, or the relevant fields)
+      render: json
+  - type: input
+    id: volume
+    attributes:
+      label: How often? (hits per day / total events scanned)
